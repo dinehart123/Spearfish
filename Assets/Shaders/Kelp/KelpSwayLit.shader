@@ -407,7 +407,7 @@ Shader "Spearfish/Kelp Sway"
             Varyings DepthOnlyVertex(Attributes input)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                input.positionOS.xyz = KelpBendObject(input.positionOS.xyz);
+                input.position.xyz = KelpBendObject(input.position.xyz);   // DepthOnly's vertex input calls it 'position'
                 return DepthOnlyVertex_Original(input);
             }
             ENDHLSL

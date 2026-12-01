@@ -68,9 +68,12 @@ public class KelpForestSpawner : MonoBehaviour
     public float avoidanceMargin = 5f;
 
     [Header("Filters")]
-    public bool useDepthFilter = false;
-    public float minimumDepth = 10f;
-    public float maximumDepth = 100f;
+    [Tooltip("Keeps kelp out of water that is too deep (the trenches) or too shallow. Kelp stretches up to just below the surface, so kelp on a deep floor would be enormous.")]
+    public bool limitFloorDepth = true;
+    [Tooltip("Meters below the water surface. Kelp is not placed where the floor is shallower than this.")]
+    public float minimumFloorDepth = 5f;
+    [Tooltip("Meters below the water surface. Kelp is not placed where the floor is deeper than this. Your normal sea floor is about 20-75 m deep and the trenches go far deeper, so ~90 keeps kelp out of the trenches. Lower it to keep kelp on shallower ground only.")]
+    public float maximumFloorDepth = 90f;
     public bool useSlopeFilter = false;
     public float maximumTerrainSlope = 60f;
 
@@ -355,7 +358,7 @@ public class KelpForestSpawner : MonoBehaviour
 
         float y = oceanFloor.SampleHeight(new Vector3(x, 0, z)) + t.y;   // SampleHeight is relative to terrain Y
         float depth = waterSurfaceY - y;
-        if (useDepthFilter && (depth < minimumDepth || depth > maximumDepth)) return false;
+        if (limitFloorDepth && (depth < Mathf.Min(minimumFloorDepth, maximumFloorDepth) || depth > Mathf.Max(minimumFloorDepth, maximumFloorDepth))) return false;
 
         float nx = (x - t.x) / size.x, nz = (z - t.z) / size.z;
         if (useSlopeFilter && oceanFloor.terrainData.GetSteepness(nx, nz) > maximumTerrainSlope) return false;

@@ -140,6 +140,9 @@ MonoBehaviour:
   sensitivity: 0.05
   x_sensitivity: 0.6
   y_sensitivity: 0.6
+  freeLookRange: 250
+  recenterTime: 0.45
+  limitSoftZone: 50
 --- !u!114 &10517294
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -381,12 +384,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.74339676, y: -0.20955674}
+    - offset: {x: 0.7498009, y: -0.69040805}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.9756084, y: -0.92564523}
+    - offset: {x: -0.997315, y: -0.39878085}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -600,8 +603,8 @@ MonoBehaviour:
   deepColor: {r: 0.01, g: 0.08, b: 0.17, a: 1}
   colorFadeDepth: 60
   shallowVisibility: 80
-  deepVisibility: 35
-  visibilityFadeDepth: 80
+  deepVisibility: 50
+  visibilityFadeDepth: 90
   lookingUpBrightness: 1.8
   lookingDownBrightness: 0.5
   gradientSoftness: 0.7
@@ -681,12 +684,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.89764905, y: 0.117471315}
+    - offset: {x: -0.68856347, y: 0.13480796}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.30367932, y: 0.6528838}
+    - offset: {x: -0.45058462, y: 0.8211784}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -775,12 +778,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.76708704}
+  - offset: {x: 0.1, y: -0.871743}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.94490826}
+  - offset: {x: 0.22, y: -0.13329887}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -840,12 +843,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.15467963, y: -0.41795182}
+  - offset: {x: -0.24526751, y: -0.5900677}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.85921973, y: -0.7465091}
+  - offset: {x: -0.06477879, y: -0.7807661}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -1347,12 +1350,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.12765132, y: -0.5518831}
+  - offset: {x: -0.19102713, y: -0.68327034}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.4826309, y: -0.03680987}
+  - offset: {x: -0.6541453, y: -0.064033985}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -1796,9 +1799,9 @@ MonoBehaviour:
   patchiness: 0.5
   avoidOtherSpawners: 1
   avoidanceMargin: 5
-  useDepthFilter: 0
-  minimumDepth: 10
-  maximumDepth: 50
+  limitFloorDepth: 1
+  minimumFloorDepth: 5
+  maximumFloorDepth: 90
   useSlopeFilter: 0
   maximumTerrainSlope: 60
   sizeMode: 1
@@ -1828,6 +1831,100 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 6755622253653668445, guid: 19423e59845bdca40a298bf6cf162f87, type: 3}
   m_PrefabInstance: {fileID: 272411634544599832}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1659522146
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1659522148}
+  - component: {fileID: 1659522147}
+  m_Layer: 0
+  m_Name: Seagrass Meadows
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1659522147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1659522146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47fc8c7c314a39d4e83469364c07463c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SeagrassMeadowSpawner
+  oceanFloor: {fileID: 1181226959}
+  floorGenerator: {fileID: 1181226961}
+  plants:
+  - prefab: {fileID: 7771125050112554346, guid: 29b652928dd902e4195abba2860959d7, type: 3}
+    spawnWeight: 1
+    sizeMultiplier: 1
+  waterSurfaceY: 0
+  minimumMeadowCount: 10
+  maximumMeadowCount: 20
+  minimumMeadowRadius: 70
+  maximumMeadowRadius: 120
+  minimumMeadowSeparation: 0.8
+  maximumMeadowSeparation: 1.4
+  minimumValidGround: 0.5
+  clearRadiusAroundOrigin: 40
+  minimumDensity: 120
+  maximumDensity: 260
+  plantLimit: 90000
+  minimumElongation: 1
+  maximumElongation: 2.5
+  edgeRoughness: 0.5
+  patchiness: 0.3
+  centerBias: 0.55
+  minimumHeight: 0.9
+  maximumHeight: 1.8
+  minimumWidthVariation: 0.8
+  maximumWidthVariation: 1.3
+  randomTilt: 8
+  slopeAlignment: 0.85
+  verticalOffset: -0.05
+  useDepthFilter: 1
+  minimumDepth: 3
+  maximumDepth: 45
+  maximumGroundSlope: 55
+  avoidOtherSpawners: 1
+  avoidanceMargin: 4
+  drawDistance: 90
+  chunkSize: 24
+  farThinning: 0.3
+  addSway: 1
+  swayAngle: 22
+  swaySpeed: 0.5
+  swayWavelength: 4
+  swayRootedHeight: 0.3
+  swayWaveScale: 0.08
+  currentAngle: 0
+  useRandomSeed: 1
+  seed: 12345
+  spawnOnStart: 1
+  terrainWaitTimeout: 10
+--- !u!4 &1659522148
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1659522146}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1673168955
 GameObject:
   m_ObjectHideFlags: 0
@@ -2141,12 +2238,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.47389892}
+    - offset: {x: -0.961154, y: -0.17164075}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.62722474}
+    - offset: {x: -0.40515426, y: -0.8831583}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}
@@ -2335,3 +2432,4 @@ SceneRoots:
   - {fileID: 272411634544599832}
   - {fileID: 1584969007}
   - {fileID: 1530481780}
+  - {fileID: 1659522148}

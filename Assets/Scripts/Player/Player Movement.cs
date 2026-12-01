@@ -33,6 +33,15 @@ public class PlayerMovement : MonoBehaviour
     private float verticalVelocity;
     private bool swimming;
 
+    private PlayerLook look;
+    private bool wasFreeLooking;
+    private Vector3 lastSwimVelocity;       // what you were asking for last frame
+    private Vector3 lockedSwimVelocity;     // what you were asking for when Alt was pressed
+    private Vector3 lastWalkDirection;
+    private Vector3 lockedWalkDirection;
+
+    private bool FreeLooking => look != null && look.IsFreeLooking;
+
     public bool IsSwimming => swimming;
 
     private void Awake()
@@ -41,6 +50,10 @@ public class PlayerMovement : MonoBehaviour
 
         if (playerCamera == null && Camera.main != null)
             playerCamera = Camera.main.transform;
+
+        look = GetComponent<PlayerLook>();
+        if (look == null)
+            look = FindAnyObjectByType<PlayerLook>();
 
         if (playerCamera != null)
         {
@@ -58,6 +71,15 @@ public class PlayerMovement : MonoBehaviour
         }
 
         UpdateSwimmingState();
+
+        // Alt just pressed: remember how you were moving so it can carry on while you look around.
+        bool free = FreeLooking;
+        if (free && !wasFreeLooking)
+        {
+            lockedSwimVelocity = lastSwimVelocity;
+            lockedWalkDirection = lastWalkDirection;
+        }
+        wasFreeLooking = free;
 
         if (swimming)
             Swim();
@@ -94,30 +116,57 @@ public class PlayerMovement : MonoBehaviour
 
     private void Swim()
     {
-        float horizontal =
-            Keyboard.current.aKey.isPressed ? -1f :
-            Keyboard.current.dKey.isPressed ? 1f : 0f;
+        Vector3 desiredVelocity;
 
-        float forward =
-            Keyboard.current.wKey.isPressed ? 1f :
-            Keyboard.current.sKey.isPressed ? -1f : 0f;
+        if (FreeLooking)
+        {
+            // Keep going exactly the way you were going (sprint included).
+            desiredVelocity = lockedSwimVelocity;
+        }
+        else
+        {
+            float horizontal =
+                Keyboard.current.aKey.isPressed ? -1f :
+                Keyboard.current.dKey.isPressed ? 1f : 0f;
 
-        Vector3 direction =
-            transform.right * horizontal +
-            transform.forward * forward;
+            float forward =
+                Keyboard.current.wKey.isPressed ? 1f :
+                Keyboard.current.sKey.isPressed ? -1f : 0f;
 
-        direction = Vector3.ClampMagnitude(
-            direction,
-            1f
-        );
+            bool sprinting = Keyboard.current.leftShiftKey.isPressed;
 
-        float speed =
-            Keyboard.current.leftShiftKey.isPressed
-            ? sprintSpeed
-            : swimSpeed;
+            // W and S (sprinting or not) swim wherever you look, including up and down.
+            // A and D strafe sideways along the ground plane.
+            Vector3 direction =
+                transform.right * horizontal +
+                playerCamera.forward * forward;
 
-        Vector3 desiredVelocity =
-            direction * speed;
+            direction = Vector3.ClampMagnitude(
+                direction,
+                1f
+            );
+
+            float speed = sprinting
+                ? sprintSpeed
+                : swimSpeed;
+
+            desiredVelocity =
+                direction * speed;
+
+            // Space swims up and Ctrl swims down (Alt is free look).
+            bool movingUp =
+                Keyboard.current.spaceKey.isPressed;
+
+            bool movingDown =
+                Keyboard.current.leftCtrlKey.isPressed;
+
+            if (movingUp)
+                desiredVelocity.y = Mathf.Max(desiredVelocity.y, verticalSpeed);
+            else if (movingDown)
+                desiredVelocity.y = Mathf.Min(desiredVelocity.y, -verticalSpeed);
+
+            lastSwimVelocity = desiredVelocity;
+        }
 
         float maximumCameraY =
             waterSurfaceY + swimAboveWaterHeight;
@@ -125,26 +174,8 @@ public class PlayerMovement : MonoBehaviour
         float distanceToMaximum =
             maximumCameraY - playerCamera.position.y;
 
-        bool movingUp =
-            Keyboard.current.spaceKey.isPressed;
-
-        bool movingDown =
-            (Keyboard.current.leftAltKey.isPressed || Keyboard.current.leftCtrlKey.isPressed);
-
-        if (movingUp)
-        {
-            desiredVelocity.y = verticalSpeed;
-        }
-        else if (movingDown)
-        {
-            desiredVelocity.y = -verticalSpeed;
-        }
-        else
-        {
-            desiredVelocity.y = 0f;
-        }
-
-        if (movingUp &&
+        // Near the surface, swimming upward (by Space or by looking up while swimming) is slowed and pushed back.
+        if (desiredVelocity.y > 0f &&
             distanceToMaximum < surfaceSlowdownDistance)
         {
             float closeness =
@@ -191,6 +222,12 @@ public class PlayerMovement : MonoBehaviour
             direction,
             1f
         );
+
+        // Free look (Alt): keep walking the way you were going.
+        if (FreeLooking)
+            direction = lockedWalkDirection;
+        else
+            lastWalkDirection = direction;
 
         Vector3 movement =
             direction * walkSpeed;
