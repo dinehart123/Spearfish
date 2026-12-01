@@ -36,7 +36,11 @@ public class KelpForestSpawner : MonoBehaviour
     [Tooltip("Each forest rolls a random kelp count between these (inclusive)")]
     public int minimumKelpPerForest = 15;
     public int maximumKelpPerForest = 45;
-    public float forestRadius = 25f;
+    [Tooltip("Each forest rolls its own radius (meters) between these")]
+    public float minimumForestRadius = 15f;
+    public float maximumForestRadius = 40f;
+    [Tooltip("ON: bigger forests get more kelp (by area) and small ones get less, so every forest is equally dense. Min/max kelp per forest then describe a forest of average size. OFF: same kelp count regardless of size.")]
+    public bool scaleKelpWithArea = true;
     [Tooltip("Each forest rolls its own spacing (min distance between kelp) between these. Low = dense, high = sparse")]
     public float minimumSpacing = 1f;
     public float maximumSpacing = 3f;
@@ -46,9 +50,22 @@ public class KelpForestSpawner : MonoBehaviour
     [Range(0.3f, 1.5f)] public float centerBias = 0.7f;
     [Tooltip("Keep patches this far from world origin (your boat)")]
     public float clearRadiusAroundOrigin = 40f;
-    [Tooltip("Min distance between a new forest and existing ones, as a multiple of forestRadius. Rolled per forest between these.")]
+    [Tooltip("Min distance between a new forest and existing ones, as a multiple of the two forests' average radius. Rolled per forest between these.")]
     public float minimumPatchSeparation = 1f;
     public float maximumPatchSeparation = 2.5f;
+
+    [Header("Natural shape")]
+    [Tooltip("Each forest is stretched by a random amount between these, then rotated randomly. 1 = round, 2 = twice as long as wide.")]
+    public float minimumElongation = 1f;
+    public float maximumElongation = 2.2f;
+    [Tooltip("0 = kelp spread evenly over the forest. Higher = thick clumps with bare gaps between them.")]
+    [Range(0f, 1f)] public float patchiness = 0.5f;
+
+    [Header("Keep away from other spawners")]
+    [Tooltip("Forests won't be placed on top of coral reefs (or any other spawner that uses SpawnZones), or on plateaus.")]
+    public bool avoidOtherSpawners = true;
+    [Tooltip("Extra empty space (meters) kept between a kelp forest and a reef or plateau")]
+    public float avoidanceMargin = 5f;
 
     [Header("Filters")]
     public bool useDepthFilter = false;
@@ -67,6 +84,12 @@ public class KelpForestSpawner : MonoBehaviour
     public float minimumTopDepth = 2f;
     public float maximumTopDepth = 10f;
 
+    [Tooltip("How fast the kelp gets WIDER as it gets taller. 1 = grows equally in every direction (old behavior). Lower = height grows much faster than width: at 0.5, a kelp stretched 9x taller is only 3x wider. 0 = never gets wider.")]
+    [Range(0f, 1f)] public float widthGrowth = 0.5f;
+    [Tooltip("Extra random thickness per kelp, as a multiplier on its width (1 = no change)")]
+    public float minimumWidthVariation = 0.85f;
+    public float maximumWidthVariation = 1.2f;
+
     [Header("Look")]
     [Tooltip("Sink the base slightly into the sand so it never floats")]
     public float verticalOffset = -0.2f;
@@ -76,18 +99,18 @@ public class KelpForestSpawner : MonoBehaviour
 
     [Header("Sway")]
     public bool addSway = true;
-    [Tooltip("Max lean in degrees, rolled per kelp")]
-    public float minimumSwayAngle = 4f;
-    public float maximumSwayAngle = 10f;
-    [Tooltip("Sway speed, rolled per kelp")]
-    public float minimumSwaySpeed = 0.3f;
-    public float maximumSwaySpeed = 0.7f;
-    [Tooltip("Smaller = bigger, slower waves rolling through a forest")]
+    [Tooltip("Max lean of the stalk in degrees: how steep the S-curve gets. Bigger = bigger swings.")]
+    public float swayAngle = 8f;
+    [Tooltip("How fast the waves move. 1 = one wave cycle every 2 seconds; lower = slower, lazier.")]
+    public float swaySpeed = 0.35f;
+    [Tooltip("Distance (meters) along the stalk for one full S-curve. Smaller = tighter wiggles, larger = long lazy curves.")]
+    public float swayWavelength = 14f;
+    [Tooltip("The bottom this many meters of the kelp stays nearly still, so it looks rooted")]
+    public float swayRootedHeight = 4f;
+    [Tooltip("Smaller = bigger, slower waves rolling across the forest")]
     public float swayWaveScale = 0.05f;
     [Tooltip("Direction of the current in degrees (0 = +X, 90 = +Z)")]
     public float currentAngle = 0f;
-    [Tooltip("Kelp farther than this from the camera stops animating (saves performance)")]
-    public float swayUpdateDistance = 90f;
 
     [Header("Randomness")]
     public bool useRandomSeed = true;
@@ -99,6 +122,12 @@ public class KelpForestSpawner : MonoBehaviour
 
     Transform root;
     readonly List<Vector3> centers = new List<Vector3>();
+    readonly List<float> radii = new List<float>();
+    readonly Dictionary<Material, Material> swayMaterials = new Dictionary<Material, Material>();
+    Shader swayShader;
+    bool shaderSwayActive;
+    readonly List<float> aspects = new List<float>();
+    readonly List<float> rotations = new List<float>();
     System.Random rng;
     readonly Dictionary<GameObject, Quaternion> uprightCache = new Dictionary<GameObject, Quaternion>();
     readonly Dictionary<GameObject, Bounds?> boundsCache = new Dictionary<GameObject, Bounds?>();
@@ -162,6 +191,8 @@ public class KelpForestSpawner : MonoBehaviour
         root.SetParent(transform, false);
         root.position = Vector3.zero;   // spawner's own Y position is irrelevant
 
+        SetUpShaderSway();
+
         PickCenters();
 
         int total = 0;
@@ -174,9 +205,14 @@ public class KelpForestSpawner : MonoBehaviour
     void PickCenters()
     {
         centers.Clear();
+        radii.Clear();
+        aspects.Clear();
+        rotations.Clear();
         Vector3 size = oceanFloor.terrainData.size;
         Vector3 o = oceanFloor.transform.position;
-        float margin = forestRadius;
+        float rMin = Mathf.Max(1f, Mathf.Min(minimumForestRadius, maximumForestRadius));
+        float rMax = Mathf.Max(rMin, Mathf.Max(minimumForestRadius, maximumForestRadius));
+        float margin = rMax;
 
         int fLo = Mathf.Max(0, Mathf.Min(minimumForestCount, maximumForestCount));
         int fHi = Mathf.Max(minimumForestCount, maximumForestCount);
@@ -189,18 +225,26 @@ public class KelpForestSpawner : MonoBehaviour
         int attempts = Mathf.Max(1, forestCount) * 60;
         while (centers.Count < forestCount && attempts-- > 0)
         {
+            float aspect = Lerp(Mathf.Min(minimumElongation, maximumElongation), Mathf.Max(minimumElongation, maximumElongation));
+            float fr = Lerp(rMin, rMax);
+            float boundR = NaturalShape.BoundingRadius(fr, aspect);
             float x = o.x + Lerp(margin, size.x - margin);
             float z = o.z + Lerp(margin, size.z - margin);
 
             if (!TryGetFloor(x, z, out Vector3 p, out _)) continue;
-            if (new Vector2(x, z).magnitude < clearRadiusAroundOrigin + forestRadius) continue;
+            if (new Vector2(x, z).magnitude < clearRadiusAroundOrigin + fr) continue;
+            if (avoidOtherSpawners && (SpawnZones.Overlaps(x, z, boundR, avoidanceMargin, this) || OverlapsPlateau(x, z, boundR))) continue;
 
             bool tooClose = false;
             foreach (var c in centers)
-                if ((new Vector2(c.x, c.z) - new Vector2(x, z)).magnitude < forestRadius * separation) { tooClose = true; break; }
+                if ((new Vector2(c.x, c.z) - new Vector2(x, z)).magnitude < (radii[centers.IndexOf(c)] + fr) * 0.5f * separation) { tooClose = true; break; }
             if (tooClose) continue;
 
             centers.Add(p);
+            radii.Add(fr);
+            aspects.Add(aspect);
+            rotations.Add(Lerp(0f, Mathf.PI * 2f));
+            SpawnZones.Register(this, p, boundR);
             separation = Lerp(sepLo, sepHi);
         }
 
@@ -214,6 +258,9 @@ public class KelpForestSpawner : MonoBehaviour
         parent.SetParent(root, false);
 
         float noiseOffset = (float)rng.NextDouble() * 1000f;
+        float forestRadius = index < radii.Count ? radii[index] : maximumForestRadius;
+        float aspect = index < aspects.Count ? aspects[index] : 1f;
+        float shapeRot = index < rotations.Count ? rotations[index] : 0f;
         var placed = new List<Vector2>();
         var placedMul = new List<float>();
         float totalWeight = 0f;
@@ -223,18 +270,20 @@ public class KelpForestSpawner : MonoBehaviour
         int lo = Mathf.Max(0, Mathf.Min(minimumKelpPerForest, maximumKelpPerForest));
         int hi = Mathf.Max(minimumKelpPerForest, maximumKelpPerForest);
         int target = rng.Next(lo, hi + 1);
+        if (scaleKelpWithArea)
+        {
+            float refR = 0.5f * (Mathf.Min(minimumForestRadius, maximumForestRadius) + Mathf.Max(minimumForestRadius, maximumForestRadius));
+            if (refR > 0.01f) target = Mathf.Max(1, Mathf.RoundToInt(target * (forestRadius * forestRadius) / (refR * refR)));
+        }
 
-        int attempts = target * 12;
+        int attempts = target * 25;
         while (placed.Count < target && attempts-- > 0)
         {
-            // Ragged patch edge: radius varies with angle using Perlin noise.
-            float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
-            float n = Mathf.PerlinNoise(noiseOffset + Mathf.Cos(angle) * 1.5f, noiseOffset + Mathf.Sin(angle) * 1.5f);
-            float edgeRadius = forestRadius * Mathf.Lerp(1f - edgeRoughness, 1f, n);
-            float r = edgeRadius * Mathf.Pow((float)rng.NextDouble(), centerBias);
-
-            float x = center.x + Mathf.Cos(angle) * r;
-            float z = center.z + Mathf.Sin(angle) * r;
+            // A random spot inside the stretched, lumpy outline, thinned out by the patchiness noise.
+            Vector2 off = NaturalShape.Sample(rng, forestRadius, edgeRoughness, centerBias, aspect, shapeRot, noiseOffset);
+            float x = center.x + off.x;
+            float z = center.z + off.y;
+            if (!NaturalShape.PassesPatchiness(new Vector2(x, z), noiseOffset, patchiness, (float)rng.NextDouble())) continue;
 
             var entry = PickEntry(entries, totalWeight);
             float myMul = Mathf.Max(0.01f, entry.spacingMultiplier);
@@ -279,16 +328,15 @@ public class KelpForestSpawner : MonoBehaviour
 
             var go = Instantiate(entry.prefab, spawnPos, rot, parent);
             go.SetActive(true); // in case the source object lived under an inactive parent
-            go.transform.localScale = entry.prefab.transform.localScale * scaleMul;
+            // Height (the kelp's own stalk axis) takes the full stretch; width and depth grow more slowly.
+            int heightAxis = HeightAxis(rot);
+            float width = Mathf.Pow(Mathf.Max(0.0001f, scaleMul), widthGrowth)
+                          * Lerp(Mathf.Min(minimumWidthVariation, maximumWidthVariation), Mathf.Max(minimumWidthVariation, maximumWidthVariation));
+            Vector3 stretch = new Vector3(width, width, width);
+            stretch[heightAxis] = scaleMul;
+            go.transform.localScale = Vector3.Scale(entry.prefab.transform.localScale, stretch);
 
-            if (addSway)
-            {
-                var sway = go.AddComponent<KelpSway>();
-                sway.Init(rot,
-                    Lerp(Mathf.Min(minimumSwayAngle, maximumSwayAngle), Mathf.Max(minimumSwayAngle, maximumSwayAngle)),
-                    Lerp(Mathf.Min(minimumSwaySpeed, maximumSwaySpeed), Mathf.Max(minimumSwaySpeed, maximumSwaySpeed)),
-                    swayWaveScale, currentAngle, swayUpdateDistance, (float)rng.NextDouble() * 100f);
-            }
+            if (shaderSwayActive) ApplySwayMaterials(go);
 
             placed.Add(xz);
             placedMul.Add(myMul);
@@ -385,6 +433,76 @@ public class KelpForestSpawner : MonoBehaviour
     }
 
     // How far the highest point of the mesh sits above its pivot (world units) at multiplier 1, given the final rotation.
+    // ---------- Shader sway ----------
+
+    // Finds the bending shader and hands it the sway settings (a few global values, read by the shader on the GPU).
+    void SetUpShaderSway()
+    {
+        shaderSwayActive = false;
+        ClearSwayMaterials();
+        if (!addSway) { Shader.SetGlobalVector("_KelpSwayParams", Vector4.zero); return; }
+
+        swayShader = Shader.Find("Spearfish/Kelp Sway");
+        if (swayShader == null || !swayShader.isSupported)
+        {
+            Shader.SetGlobalVector("_KelpSwayParams", Vector4.zero);
+            Debug.LogWarning("KelpForestSpawner: shader 'Spearfish/Kelp Sway' not found or not supported, so the kelp will not sway. Check the Console for shader errors.");
+            return;
+        }
+
+        float rad = currentAngle * Mathf.Deg2Rad;
+        Shader.SetGlobalVector("_KelpSwayParams", new Vector4(Mathf.Tan(Mathf.Max(0f, swayAngle) * Mathf.Deg2Rad), Mathf.Max(0f, swaySpeed) * 0.5f, Mathf.Max(0.5f, swayWavelength), Mathf.Max(0.1f, swayRootedHeight)));
+        Shader.SetGlobalVector("_KelpSwayCurrent", new Vector4(Mathf.Cos(rad), Mathf.Sin(rad), swayWaveScale, 0f));
+        shaderSwayActive = true;
+    }
+
+    // Gives every renderer of this kelp a copy of its own material that uses the bending shader (same color and settings).
+    void ApplySwayMaterials(GameObject go)
+    {
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var m = mats[i];
+                if (m == null) continue;
+                if (!swayMaterials.TryGetValue(m, out var swayMat))
+                {
+                    swayMat = new Material(m) { name = m.name + " (sway)" };
+                    swayMat.shader = swayShader;   // same property names as URP Lit, so color/smoothness carry over
+                    swayMat.enableInstancing = true;
+                    swayMaterials[m] = swayMat;
+                }
+                mats[i] = swayMat;
+                changed = true;
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
+    }
+
+    void ClearSwayMaterials()
+    {
+        foreach (var m in swayMaterials.Values)
+            if (m != null) Destroy(m);
+        swayMaterials.Clear();
+    }
+
+    // Which of the kelp's local axes points (most) up after rotation: that's the stalk, so that's the axis to stretch.
+    static int HeightAxis(Quaternion rot)
+    {
+        int best = 1;
+        float bestUp = -1f;
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 axis = Vector3.zero;
+            axis[i] = 1f;
+            float up = Mathf.Abs((rot * axis).y);
+            if (up > bestUp) { bestUp = up; best = i; }
+        }
+        return best;
+    }
+
     float TopHeightAtUnitScale(GameObject prefab, Quaternion rot)
     {
         if (!GetLocalBounds(prefab, out Bounds b)) return 0f;
@@ -398,18 +516,38 @@ public class KelpForestSpawner : MonoBehaviour
         return maxY;
     }
 
+    // Plateaus are fixed places that coral reefs claim, so keep forests off them even if the reefs haven't spawned yet.
+    bool OverlapsPlateau(float x, float z, float boundRadius)
+    {
+        var gen = oceanFloor != null ? oceanFloor.GetComponent<RandomOceanFloor>() : null;
+        if (gen == null || !gen.IsGenerated) return false;
+        foreach (var pl in gen.GeneratedPlateaus)
+        {
+            float need = pl.radius + boundRadius + avoidanceMargin;
+            if (new Vector2(pl.center.x - x, pl.center.z - z).sqrMagnitude < need * need) return true;
+        }
+        return false;
+    }
+
     float Lerp(float a, float b) => a + (b - a) * (float)rng.NextDouble();
 
     public void Clear()
     {
+        SpawnZones.Clear(this);
+        ClearSwayMaterials();
+        radii.Clear();
+        aspects.Clear();
+        rotations.Clear();
         if (root != null) Destroy(root.gameObject);
         centers.Clear();
     }
 
+    void OnDestroy() { SpawnZones.Clear(this); }
+
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.green;
-        foreach (var c in centers)
-            Gizmos.DrawWireSphere(c, forestRadius);
+        for (int i = 0; i < centers.Count; i++)
+            Gizmos.DrawWireSphere(centers[i], i < radii.Count ? radii[i] : maximumForestRadius);
     }
 }

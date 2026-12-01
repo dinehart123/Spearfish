@@ -1,0 +1,15 @@
+newmtl FanCoralSkin_Orange_Mat
+Kd 1.0 1.0 1.0
+Ka 0.0 0.0 0.0
+
+newmtl FanCoralSkin_Violet_Mat
+Kd 1.0 1.0 1.0
+Ka 0.0 0.0 0.0
+
+newmtl FanCoralSkin_White_Mat
+Kd 1.0 1.0 1.0
+Ka 0.0 0.0 0.0
+
+newmtl FanCoralSkin_Yellow_Mat
+Kd 1.0 1.0 1.0
+Ka 0.0 0.0 0.0

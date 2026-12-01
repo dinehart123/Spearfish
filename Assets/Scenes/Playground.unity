@@ -381,12 +381,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.6869483, y: -0.34056225}
+    - offset: {x: 0.74339676, y: -0.20955674}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.7842659, y: -0.3095476}
+    - offset: {x: -0.9756084, y: -0.92564523}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -539,7 +539,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 503233407}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 619baa69aafa9ec47b043a120e4f3b2e, type: 3}
   m_Name: 
@@ -577,6 +577,41 @@ MonoBehaviour:
   waterSurfaceY: 0
   enterDepth: 0.05
   surfaceRevealHeight: 0.1
+--- !u!114 &810365671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503233407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 914231dd1a5a2c34cb040c1144968386, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UnderwaterEffectRealistic
+  playerCamera: {fileID: 83183075}
+  underwaterOverlay: {fileID: 1673168957}
+  water: {fileID: 1297997390}
+  waterSurfaceY: 0
+  sunLight: {fileID: 0}
+  waveSafetyMargin: 1.5
+  transitionSpeed: 2
+  shallowColor: {r: 0.06, g: 0.42, b: 0.5, a: 1}
+  deepColor: {r: 0.01, g: 0.08, b: 0.17, a: 1}
+  colorFadeDepth: 60
+  shallowVisibility: 80
+  deepVisibility: 35
+  visibilityFadeDepth: 80
+  lookingUpBrightness: 1.8
+  lookingDownBrightness: 0.5
+  gradientSoftness: 0.7
+  adjustLighting: 1
+  sunFadeDepth: 45
+  minimumSunFraction: 0.15
+  deepSunColor: {r: 0.25, g: 0.55, b: 1, a: 1}
+  sunColorShiftDepth: 25
+  ambientStrength: 0.8
+  overlayOpacity: 0.12
 --- !u!1 &829829486
 GameObject:
   m_ObjectHideFlags: 0
@@ -646,12 +681,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.2954184, y: 0.9646491}
+    - offset: {x: -0.89764905, y: 0.117471315}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.5633275, y: 0.7239953}
+    - offset: {x: -0.30367932, y: 0.6528838}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -740,12 +775,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.84449893}
+  - offset: {x: 0.1, y: -0.76708704}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.2842178}
+  - offset: {x: 0.22, y: -0.94490826}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -805,12 +840,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.35615757, y: -0.90073234}
+  - offset: {x: -0.15467963, y: -0.41795182}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.04720394, y: -0.44452175}
+  - offset: {x: -0.85921973, y: -0.7465091}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -909,7 +944,7 @@ Transform:
   m_GameObject: {fileID: 1181226957}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1000, y: -70, z: -1000}
+  m_LocalPosition: {x: -1000, y: -75, z: -1000}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -944,10 +979,28 @@ MonoBehaviour:
   smallestFeatureRadius: 10
   largestFeatureRadius: 45
   featureStrength: 0.4
-  createOpenings: 0
+  createOpenings: 1
   openingCount: 3
-  smallestOpeningRadius: 3
-  largestOpeningRadius: 8
+  smallestTrenchRadius: 40
+  largestTrenchRadius: 90
+  minimumElongation: 1
+  maximumElongation: 3
+  trenchDepth: 120
+  trenchWallWidth: 0.25
+  trenchEdgeRoughness: 0.25
+  trenchClearRadius: 80
+  createPlateaus: 1
+  minimumPlateauCount: 5
+  maximumPlateauCount: 8
+  smallestPlateauRadius: 35
+  largestPlateauRadius: 55
+  minimumPlateauHeight: 6
+  maximumPlateauHeight: 22
+  plateauEdgeWidth: 0.35
+  plateauEdgeRoughness: 0.25
+  plateauFlatness: 1
+  plateauClearRadius: 0
+  allowNaturalFlats: 1
 --- !u!114 &1181226962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1294,12 +1347,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.56897074, y: -0.39368144}
+  - offset: {x: -0.12765132, y: -0.5518831}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.9707268, y: -0.79680383}
+  - offset: {x: -0.4826309, y: -0.03680987}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -1307,6 +1360,351 @@ MonoBehaviour:
   shader: {fileID: 4800000, guid: aa3638b560009584aa93f7ac1e9d94c4, type: 3}
   cloudinessBase: -1
   cloudinessMult: 1
+--- !u!1 &1530481778
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1530481780}
+  - component: {fileID: 1530481779}
+  m_Layer: 0
+  m_Name: CoralReefSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1530481779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1530481778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c687f5bfb01fa844b0705b3d03802f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CoralReefSpawner
+  oceanFloor: {fileID: 1181226959}
+  floorGenerator: {fileID: 1181226961}
+  corals:
+  - prefab: {fileID: 2375493216185260043, guid: 55e424d1bf603354bbcca90a44c1a4e9, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 4466713710673088997, guid: 54fd783eac7df5a47bae4555a44fc84c, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 3531475403141620604, guid: a6c5c331d503afa4b95370a46459b510, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 4858120771849828650, guid: 7df383f79c9e96f4d98a90b5127e37ce, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 6285823876524952668, guid: 27299b770effdc642af6ff0068852aa4, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 3599041845574069912, guid: 10c5519c21da63348b7455cda112ca5f, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 4888260189619857986, guid: 476549d90f3ac2a43bde093f34006964, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 6876228723269414095, guid: 245c7cb0ad9adf54595f0154a1f72c3b, type: 3}
+    spawnsOn: 2
+    spawnWeight: 3
+    targetSizeMeters: 1.2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1
+  - prefab: {fileID: 7414838597911056551, guid: d89e46f573bd19043a00d19b4e7ca0b8, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 1398802050136580997, guid: 6e9d512c9e851004f9f0deb2e8e87301, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 3199428105761708580, guid: 68ebdb1aabbda304a8541bd6a2a9124a, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 6190768299277003856, guid: 7063bb36f5d4bf4459f17e82db493ac6, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 43379004058881820, guid: 7a7fcebea46ceb946b946c9b4bc99697, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 8772349168385709415, guid: f56e777d838ee3d4eb1ec25817663eaf, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 7576016502263900521, guid: 042554d9106b2cb4b84f151ca4076303, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 7492156944900826164, guid: ce30cad3756b0604cad06f2277fb0797, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 2
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.2
+  - prefab: {fileID: 8041430105950329471, guid: eaba74785d261ec4190e58e63d11ee83, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 7890655458157181714, guid: d097d8b8dfb650448be428fabfc7b525, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 4461735892099548909, guid: fff6fee8e0e3a4949a4b99581bacebe6, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 1424528073182663626, guid: 02c7c5f696624ad45b562436f31bf7a4, type: 3}
+    spawnsOn: 2
+    spawnWeight: 2
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 555029242750439605, guid: dd154949abc86234aa9c08446c2b75cc, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 2918542245240509404, guid: ead78888979d3dd42ac8fd1e6974f140, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 4190475211031247205, guid: 86ae701d1121dd34bb9ec65c02726557, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 3778931701616128555, guid: 140f670a95b32694ab7f7f9fd14023c3, type: 3}
+    spawnsOn: 2
+    spawnWeight: 1
+    targetSizeMeters: 3.5
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 2
+  - prefab: {fileID: 5429502148141944750, guid: 41e89d7e5f06ea74daf6091fd83b16c7, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 3605030709298113802, guid: 1a6e37a31c386714c932a2c5cd6cd7ac, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 1411596635008744288, guid: 72f8328ead371f64da1f3459fecd1776, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 4892360975760011311, guid: ec753c4d82954a64eb64cfdf74c7ece2, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 5922711058462765119, guid: df33b3f1427ab8142b49e4f1b101430b, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 6198593647110708388, guid: 7760000d462e3844898b3e7f6a2d3d81, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 5392276025485325739, guid: 7379d20a5f5093846a44120f45af1142, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 4604535599966332216, guid: dc8b3205458c88843b2e9b6e92759d6b, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 8506434461837324984, guid: bb3204df21403854184b4f7b2dfb8711, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 3002835289499314266, guid: d1de38ac1c536974e85f2d777e180f81, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 4592764491555439612, guid: 228d6d7d129735543b7e547127b3af3a, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  - prefab: {fileID: 8662802969474539422, guid: 38b12dbba74f724429bc210b4022a8a9, type: 3}
+    spawnsOn: 2
+    spawnWeight: 0.7
+    targetSizeMeters: 6
+    upright: 0
+    rotationOffset: {x: 0, y: 0, z: 0}
+    spacingMultiplier: 1.6
+  waterSurfaceY: 0
+  usePlateauReefs: 1
+  minimumPlateauReefCount: 5
+  maximumPlateauReefCount: 10
+  minimumPlateauCoverage: 0.7
+  maximumPlateauCoverage: 0.9
+  plateauHeightTolerance: 3
+  useFlatReefs: 1
+  minimumFlatReefCount: 7
+  maximumFlatReefCount: 14
+  minimumFlatReefRadius: 24
+  maximumFlatReefRadius: 75
+  minimumReefSeparation: 0.8
+  maximumReefSeparation: 1.6
+  flatAreaRequirement: 0.75
+  avoidPlateausForFlatReefs: 1
+  clearRadiusAroundOrigin: 40
+  minimumDensity: 5.5
+  maximumDensity: 14
+  absoluteMaximumPerReef: 700
+  minimumSpacing: 0.5
+  maximumSpacing: 1.3
+  edgeRoughness: 0.4
+  centerBias: 0.8
+  sizeBasedSpacing: 0.3
+  clumpChance: 0.7
+  minimumClumpExtra: 0
+  maximumClumpExtra: 1.2
+  sameKindChance: 0.5
+  minimumElongation: 1
+  maximumElongation: 2.2
+  patchiness: 0.5
+  avoidOtherSpawners: 1
+  avoidanceMargin: 5
+  useDepthFilter: 1
+  minimumDepth: 3
+  maximumDepth: 100
+  maximumSlope: 12
+  minimumScale: 0.7
+  maximumScale: 1.4
+  verticalOffset: -0.1
+  alignToSlope: 0.5
+  useRandomSeed: 1
+  seed: 12345
+  spawnOnStart: 1
+  terrainWaitTimeout: 10
+--- !u!4 &1530481780
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1530481778}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1542729089 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1779714056610444266, guid: 19423e59845bdca40a298bf6cf162f87, type: 3}
@@ -1364,7 +1762,7 @@ MonoBehaviour:
     upright: 6
     spacingMultiplier: 1
   - prefab: {fileID: 1542729089}
-    spawnWeight: 12
+    spawnWeight: 10
     rotationOffset: {x: 0, y: 0, z: 0}
     upright: 0
     spacingMultiplier: 2
@@ -1379,11 +1777,13 @@ MonoBehaviour:
     upright: 6
     spacingMultiplier: 1
   waterSurfaceY: 0
-  minimumForestCount: 10
-  maximumForestCount: 20
-  minimumKelpPerForest: 35
-  maximumKelpPerForest: 70
-  forestRadius: 25
+  minimumForestCount: 15
+  maximumForestCount: 25
+  minimumKelpPerForest: 45
+  maximumKelpPerForest: 100
+  minimumForestRadius: 40
+  maximumForestRadius: 80
+  scaleKelpWithArea: 1
   minimumSpacing: 2
   maximumSpacing: 5
   edgeRoughness: 0.5
@@ -1391,9 +1791,14 @@ MonoBehaviour:
   clearRadiusAroundOrigin: 40
   minimumPatchSeparation: 1
   maximumPatchSeparation: 2.5
+  minimumElongation: 1
+  maximumElongation: 2.2
+  patchiness: 0.5
+  avoidOtherSpawners: 1
+  avoidanceMargin: 5
   useDepthFilter: 0
   minimumDepth: 10
-  maximumDepth: 100
+  maximumDepth: 50
   useSlopeFilter: 0
   maximumTerrainSlope: 60
   sizeMode: 1
@@ -1401,17 +1806,19 @@ MonoBehaviour:
   maximumScale: 15
   minimumTopDepth: 1
   maximumTopDepth: 15
+  widthGrowth: 0.8
+  minimumWidthVariation: 0.85
+  maximumWidthVariation: 1.2
   verticalOffset: -0.2
   alignToSlope: 0.3
   autoUpright: 1
   addSway: 1
-  minimumSwayAngle: 2
-  maximumSwayAngle: 6
-  minimumSwaySpeed: 0.2
-  maximumSwaySpeed: 0.5
+  swayAngle: 8
+  swaySpeed: 0.35
+  swayWavelength: 14
+  swayRootedHeight: 4
   swayWaveScale: 0.05
   currentAngle: 0
-  swayUpdateDistance: 90
   useRandomSeed: 1
   seed: 12345
   spawnOnStart: 1
@@ -1572,6 +1979,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
       insertIndex: -1
       addedObject: {fileID: 810365667}
+    - targetCorrespondingSourceObject: {fileID: 9005220659476430823, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 810365671}
   m_SourcePrefab: {fileID: 100100000, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
 --- !u!1 &1903660795 stripped
 GameObject:
@@ -1731,12 +2141,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.3232234}
+    - offset: {x: -0.961154, y: -0.47389892}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.5560208}
+    - offset: {x: -0.40515426, y: -0.62722474}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}
@@ -1924,3 +2334,4 @@ SceneRoots:
   - {fileID: 652818436}
   - {fileID: 272411634544599832}
   - {fileID: 1584969007}
+  - {fileID: 1530481780}
