@@ -173,6 +173,21 @@ public class KelpForestSpawner : MonoBehaviour
         return max - min > 0.5f;
     }
 
+    // --- Read-only access to the generated forests (used by the fish spawner) ---
+    public int ForestCount => centers.Count;
+
+    /// <summary>Center and a safe radius (inside the ragged outline) of generated forest i.</summary>
+    public bool GetForest(int i, out Vector3 center, out float radius)
+    {
+        center = Vector3.zero; radius = 0f;
+        if (i < 0 || i >= centers.Count) return false;
+        center = centers[i];
+        float r = i < radii.Count ? radii[i] : maximumForestRadius;
+        float a = i < aspects.Count ? aspects[i] : 1f;
+        radius = r * Mathf.Sqrt(Mathf.Max(1f, a)) * 0.8f;
+        return true;
+    }
+
     [ContextMenu("Respawn")]
     public void Spawn()
     {

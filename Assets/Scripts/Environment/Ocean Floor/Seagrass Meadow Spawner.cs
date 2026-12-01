@@ -173,6 +173,20 @@ public class SeagrassMeadowSpawner : MonoBehaviour
         return max - min > 0.5f;
     }
 
+    // --- Read-only access to the generated meadows (used by the fish spawner) ---
+    public int MeadowCount => meadows.Count;
+
+    /// <summary>Center (x, z) and a safe radius of generated meadow i.</summary>
+    public bool GetMeadow(int i, out Vector2 center, out float radius)
+    {
+        center = Vector2.zero; radius = 0f;
+        if (i < 0 || i >= meadows.Count) return false;
+        var m = meadows[i];
+        center = new Vector2(m.x, m.y);
+        radius = Mathf.Sqrt(m.z * Mathf.Max(m.z, m.w)) * 0.85f;
+        return true;
+    }
+
     [ContextMenu("Respawn")]
     public void Spawn()
     {

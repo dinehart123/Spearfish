@@ -1,0 +1,232 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &684165365518705159
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3532451519226182095}
+  - component: {fileID: 1830477014649503252}
+  - component: {fileID: 2082472666783150601}
+  - component: {fileID: 5052988132941907174}
+  - component: {fileID: 8170499768587081695}
+  m_Layer: 0
+  m_Name: MantaRay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3532451519226182095
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684165365518705159}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3010190898011910460}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1830477014649503252
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684165365518705159}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 0.25, z: 0.95}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &2082472666783150601
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684165365518705159}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &5052988132941907174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684165365518705159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3be5612802bf3c4e989a9ef41581fab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Fish
+  speciesName: Manta Ray
+  maxHealth: 80
+  survivesGrab: 1
+  struggleAngle: 35
+  struggleSpeed: 6
+  deadSinkSpeed: 0.35
+  deadRollDegrees: 180
+  swimHeadSign: 1
+  swimWaveLength: 0.6
+  swimStyle: 0
+  downstrokeBoost: 0.08
+  body: {fileID: 3010190898011910460}
+--- !u!114 &8170499768587081695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 684165365518705159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 717faabf57f4d004891463a00532fbfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishSwimmer
+  terrain: {fileID: 0}
+  waterSurfaceY: 0
+  worldEdgeMargin: 50
+  hasHome: 0
+  homeCenter: {x: 0, y: 0}
+  homeRadius: 20
+  homeMinHeightAboveFloor: 15
+  homeMaxHeightAboveFloor: 20
+  tripChance: 0.5
+  minimumTripDistance: 25
+  maximumTripDistance: 80
+  minimumTripWaypoints: 2
+  maximumTripWaypoints: 4
+  minimumTimeBetweenTrips: 25
+  maximumTimeBetweenTrips: 70
+  minimumRoamStep: 10
+  maximumRoamStep: 35
+  roamMinHeightAboveFloor: 3
+  roamMaxHeightAboveFloor: 20
+  minimumDepthBelowSurface: 2
+  maximumDepthBelowSurface: 45
+  minimumHeightAboveFloor: 1.5
+  minimumCruiseSpeed: 0.8
+  maximumCruiseSpeed: 2
+  minimumFleeSpeed: 4
+  maximumFleeSpeed: 6
+  acceleration: 0.7
+  minimumTurnSpeed: 18
+  maximumTurnSpeed: 35
+  maximumPitch: 20
+  fleeDistance: 3
+  minimumSkittishness: 0.2
+  maximumSkittishness: 0.9
+  minimumFleeTime: 3
+  maximumFleeTime: 5
+  tailSwingAngle: 18
+  wiggleFrequency: 0.35
+  wigglePerSpeed: 0.25
+  maximumWiggleFrequency: 0.9
+  sprintAnimationSpeed: 1
+  swimAmplitudeSlow: 0.12
+  swimAmplitudeFast: 0.2
+  farDistance: 120
+  farUpdateInterval: 0.25
+--- !u!1001 &3336289712554923735
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3532451519226182095}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: m_Name
+      value: Body
+      objectReference: {fileID: 0}
+    - target: {fileID: 2107807273796546891, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5f23413ab35a717408b07ac487730cb7, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+--- !u!4 &3010190898011910460 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4e87b4b501c7d224b90bb7f76dcb482c, type: 3}
+  m_PrefabInstance: {fileID: 3336289712554923735}
+  m_PrefabAsset: {fileID: 0}

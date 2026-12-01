@@ -384,12 +384,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.7498009, y: -0.69040805}
+    - offset: {x: 0.8011532, y: -0.58630186}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.997315, y: -0.39878085}
+    - offset: {x: -0.17138365, y: -0.25258222}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -684,12 +684,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.68856347, y: 0.13480796}
+    - offset: {x: -0.071091086, y: 0.273845}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.45058462, y: 0.8211784}
+    - offset: {x: -0.6881001, y: 0.23021825}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -778,12 +778,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.871743}
+  - offset: {x: 0.1, y: -0.7110952}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.13329887}
+  - offset: {x: 0.22, y: -0.6441514}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -843,12 +843,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.24526751, y: -0.5900677}
+  - offset: {x: -0.9717489, y: -0.9703914}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.06477879, y: -0.7807661}
+  - offset: {x: -0.71330726, y: -0.05550505}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -1046,6 +1046,234 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4135013735270702856, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
   m_PrefabInstance: {fileID: 2070942050}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1246825906
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1246825908}
+  - component: {fileID: 1246825907}
+  m_Layer: 0
+  m_Name: Fish Spawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1246825907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246825906}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d39d732a5e67444cafd7eb3079df88f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishSpawner
+  oceanFloor: {fileID: 1181226959}
+  kelpSpawner: {fileID: 1584969008}
+  seagrassSpawner: {fileID: 1659522147}
+  waterSurfaceY: 0
+  species:
+  - name: Large Mouth Bass
+    prefab: {fileID: 5020661945841716867, guid: 3190611197bf73b40a218d9d5777d252, type: 3}
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 4
+    schoolFleeDistance: 10
+    schoolGatherDistance: 30
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 4.5
+    schoolRetreatDistance: 14
+    schoolCohesionRadius: 3.5
+    minimumCount: 40
+    maximumCount: 70
+    forestFraction: 0.8
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 4
+    groupSpread: 3
+    minimumPerForest: 6
+    maximumPerForest: 12
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    minimumLength: 0.6
+    maximumLength: 2
+    useGlobalSizeMultiplier: 1
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 20
+    openWaterMinDepth: 5
+    openWaterMaxDepth: 40
+    minimumCruiseSpeed: 1
+    maximumCruiseSpeed: 2
+    minimumFleeSpeed: 3
+    maximumFleeSpeed: 4
+    minimumSkittishness: 0.2
+    maximumSkittishness: 0.9
+    tripChance: 0.5
+  - name: Manta Ray
+    prefab: {fileID: 684165365518705159, guid: 5681e15311c7f8b489e0dbee2e8cbcee, type: 3}
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 4
+    schoolFleeDistance: 10
+    schoolGatherDistance: 30
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 4.5
+    schoolRetreatDistance: 14
+    schoolCohesionRadius: 3.5
+    minimumCount: 10
+    maximumCount: 30
+    forestFraction: 0
+    meadowFraction: 0.9
+    minimumGroupSize: 2
+    maximumGroupSize: 4
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 1
+    maximumPerMeadow: 2
+    minimumLength: 4
+    maximumLength: 7
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveFloor: 22
+    meadowMaxHeightAboveFloor: 33
+    openWaterMinHeightAboveFloor: 4
+    openWaterMaxHeightAboveFloor: 15
+    openWaterMinDepth: 6
+    openWaterMaxDepth: 35
+    minimumCruiseSpeed: 0.8
+    maximumCruiseSpeed: 1.4
+    minimumFleeSpeed: 2
+    maximumFleeSpeed: 2.6
+    minimumSkittishness: 0
+    maximumSkittishness: 0.1
+    tripChance: 0.5
+  - name: Ocean Sunfish
+    prefab: {fileID: 5772077974606255510, guid: f78370b193f82b043b6cae57f1b93038, type: 3}
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 4
+    schoolFleeDistance: 10
+    schoolGatherDistance: 30
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 4.5
+    schoolRetreatDistance: 14
+    schoolCohesionRadius: 3.5
+    minimumCount: 6
+    maximumCount: 10
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    minimumLength: 5
+    maximumLength: 8
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    openWaterMinHeightAboveFloor: 25
+    openWaterMaxHeightAboveFloor: 50
+    openWaterMinDepth: 4
+    openWaterMaxDepth: 45
+    minimumCruiseSpeed: 0.6
+    maximumCruiseSpeed: 1.2
+    minimumFleeSpeed: 1.5
+    maximumFleeSpeed: 2.2
+    minimumSkittishness: 0
+    maximumSkittishness: 0
+    tripChance: 0
+  - name: Rainbow Trout
+    prefab: {fileID: 7052303086195550334, guid: eed538377d65d5a449d331bf2f0bcd1f, type: 3}
+    schooling: 1
+    minimumSchoolCount: 10
+    maximumSchoolCount: 15
+    minimumSchoolSize: 30
+    maximumSchoolSize: 70
+    schoolSpread: 4
+    schoolFleeDistance: 10
+    schoolGatherDistance: 50
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 4.5
+    schoolRetreatDistance: 14
+    schoolCohesionRadius: 3.5
+    minimumCount: 40
+    maximumCount: 70
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 4
+    groupSpread: 3
+    minimumPerForest: 3
+    maximumPerForest: 8
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    minimumLength: 0.7
+    maximumLength: 1.1
+    useGlobalSizeMultiplier: 1
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 25
+    openWaterMinDepth: 4
+    openWaterMaxDepth: 40
+    minimumCruiseSpeed: 1.1
+    maximumCruiseSpeed: 1.6
+    minimumFleeSpeed: 4
+    maximumFleeSpeed: 5.5
+    minimumSkittishness: 1
+    maximumSkittishness: 1
+    tripChance: 0
+  sizeMultiplier: 1.5
+  edgeMargin: 40
+  useRandomSeed: 1
+  seed: 4242
+  spawnOnStart: 1
+  waitForKelpTimeout: 15
+  fishPrefabs: []
+--- !u!4 &1246825908
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246825906}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1297997389
 GameObject:
   m_ObjectHideFlags: 0
@@ -1350,12 +1578,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.19102713, y: -0.68327034}
+  - offset: {x: -0.69928926, y: -0.7369732}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.6541453, y: -0.064033985}
+  - offset: {x: -0.029640373, y: -0.2823648}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -2238,12 +2466,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.17164075}
+    - offset: {x: -0.961154, y: -0.7673779}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.8831583}
+    - offset: {x: -0.40515426, y: -0.9554801}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}
@@ -2433,3 +2661,4 @@ SceneRoots:
   - {fileID: 1584969007}
   - {fileID: 1530481780}
   - {fileID: 1659522148}
+  - {fileID: 1246825908}
