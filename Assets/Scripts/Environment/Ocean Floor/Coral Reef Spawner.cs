@@ -36,6 +36,7 @@ public class CoralReefSpawner : MonoBehaviour
         public Vector3 center;
         public float radius;
         public int count;
+        public List<Vector3> positions;   // where each coral of this reef was placed (world space)
     }
 
     [Header("References")]
@@ -138,6 +139,7 @@ public class CoralReefSpawner : MonoBehaviour
 
     Transform root;
     System.Random rng;
+    List<Vector3> currentReefPositions = new List<Vector3>();
     readonly List<Reef> reefs = new List<Reef>();
     readonly Dictionary<GameObject, float> sizeCache = new Dictionary<GameObject, float>();
     bool warnedMissingZone;
@@ -180,6 +182,19 @@ public class CoralReefSpawner : MonoBehaviour
                 max = Mathf.Max(max, h);
             }
         return max - min > 0.5f;
+    }
+
+    // --- Read-only access to the generated reefs (used by the fish spawner) ---
+    public int ReefCount => reefs.Count;
+
+    /// <summary>Center, a safe radius and the world positions of the corals of generated reef i.</summary>
+    public bool GetReef(int i, out Vector3 center, out float radius, out List<Vector3> corals)
+    {
+        center = Vector3.zero; radius = 0f; corals = null;
+        if (i < 0 || i >= reefs.Count) return false;
+        var r = reefs[i];
+        center = r.center; radius = r.radius; corals = r.positions;
+        return true;
     }
 
     [ContextMenu("Respawn")]
@@ -261,7 +276,7 @@ public class CoralReefSpawner : MonoBehaviour
             float radius = plateau.radius * Rand(cLo, cHi);
             float aspect = Rand(Mathf.Min(minimumElongation, maximumElongation), Mathf.Max(minimumElongation, maximumElongation));
             int placed = SpawnReef($"PlateauReef_{reefs.Count}", Zone.Plateau, cp, radius, cp.y, eligible, aspect);
-            reefs.Add(new Reef { zone = Zone.Plateau, center = cp, radius = radius, count = placed });
+            reefs.Add(new Reef { zone = Zone.Plateau, center = cp, radius = radius, count = placed, positions = currentReefPositions });
             SpawnZones.Register(this, cp, NaturalShape.BoundingRadius(radius, aspect));
             reefCount++;
             madeReefs++;
@@ -329,7 +344,7 @@ public class CoralReefSpawner : MonoBehaviour
                 if (!IsAreaFlat(cp, radius, flatReq)) { rejNotFlat++; continue; }
 
                 int placed = SpawnReef($"FlatReef_{reefs.Count}", Zone.FlatGround, cp, radius, 0f, eligible, aspect);
-                reefs.Add(new Reef { zone = Zone.FlatGround, center = cp, radius = radius, count = placed });
+                reefs.Add(new Reef { zone = Zone.FlatGround, center = cp, radius = radius, count = placed, positions = currentReefPositions });
                 SpawnZones.Register(this, cp, NaturalShape.BoundingRadius(radius, aspect));
                 reefCount++;
                 made++;
@@ -377,6 +392,7 @@ public class CoralReefSpawner : MonoBehaviour
     {
         var parent = new GameObject(name).transform;
         parent.SetParent(root, false);
+        currentReefPositions = new List<Vector3>();
 
         float noiseOffset = (float)rng.NextDouble() * 1000f;
         float shapeRot = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -460,6 +476,7 @@ public class CoralReefSpawner : MonoBehaviour
             go.SetActive(true);
             go.transform.localScale = entry.prefab.transform.localScale * myScale;
 
+            currentReefPositions.Add(pos);
             placed.Add(xz);
             placedMul.Add(myMul);
             placedRadius.Add(myRadius);

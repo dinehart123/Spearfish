@@ -36,6 +36,9 @@ public class FishSchool : MonoBehaviour
     [Header("Loose and tight")]
     [Tooltip("The fish swim loosely and on their own until the player comes within this distance; then they school up into a tight ball and swim in sync (m).")]
     public float gatherDistance = 30f;
+    [Tooltip("Detection range multiplier while the player swims at normal speed / sprints (blends in between).")]
+    public float swimDetectionMultiplier = 0.85f;
+    public float sprintDetectionMultiplier = 1.35f;
     [Tooltip("How much wider the loose school is spread compared with the tight ball.")]
     public float looseSpreadMultiplier = 5f;
     [Tooltip("Seconds to pull together or spread out again.")]
@@ -138,7 +141,8 @@ public class FishSchool : MonoBehaviour
         if (!near && HasPlayer)
         {
             // Any fish that sees the player is enough to make the whole school tighten.
-            float g2 = gatherDistance * gatherDistance;
+            float gd = gatherDistance * FishSwimmer.DetectionMultiplierFor(player, swimDetectionMultiplier, sprintDetectionMultiplier);
+            float g2 = gd * gd;
             foreach (var m in members)
                 if ((m.transform.position - PlayerPosition).sqrMagnitude < g2) { near = true; break; }
         }
@@ -162,7 +166,8 @@ public class FishSchool : MonoBehaviour
             checkTimer = 0.2f;
             if (HasPlayer && !Fleeing)
             {
-                float d2 = fleeDistance * fleeDistance;
+                float fd = fleeDistance * FishSwimmer.DetectionMultiplierFor(player, swimDetectionMultiplier, sprintDetectionMultiplier);
+                float d2 = fd * fd;
                 foreach (var m in members)
                     if ((m.transform.position - player.position).sqrMagnitude < d2) { Startle(player.position); break; }
             }

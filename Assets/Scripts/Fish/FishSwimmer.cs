@@ -11,7 +11,7 @@ public class FishSwimmer : MonoBehaviour
 {
     public static Terrain TerrainRef;
 
-    public enum Mode { Cruise, Trip, Flee }
+    public enum Mode { Cruise, Trip, Flee, Attack }
 
     [Header("World")]
     public Terrain terrain;
@@ -20,11 +20,18 @@ public class FishSwimmer : MonoBehaviour
     public float worldEdgeMargin = 30f;
 
     [Header("Home (kelp forest)")]
+    [Tooltip("Optional: spots (e.g. corals) the fish stays around instead of roaming the whole home circle.")]
+    public System.Collections.Generic.List<Vector3> anchorPoints;
+    public float anchorRadius = 2.5f;
     public bool hasHome;
     public Vector2 homeCenter;
     public float homeRadius = 20f;
     public float homeMinHeightAboveFloor = 1f;
     public float homeMaxHeightAboveFloor = 12f;
+    [Tooltip("If on, home targets are chosen by depth below the surface instead of height above the floor.")]
+    public bool homeUseSurfaceDepth = false;
+    public float homeMinDepthBelowSurface = 6f;
+    public float homeMaxDepthBelowSurface = 20f;
 
     [Header("Open water trips (home fish only)")]
     [Tooltip("Chance that each trip timer expiry sends the fish out into open water.")]
@@ -41,6 +48,10 @@ public class FishSwimmer : MonoBehaviour
     public float maximumRoamStep = 35f;
     public float roamMinHeightAboveFloor = 3f;
     public float roamMaxHeightAboveFloor = 20f;
+
+    [Header("Deep water only")]
+    [Tooltip("If above 0 the fish only swims where the sea floor is at least this far below the surface (m), e.g. deep trenches.")]
+    public float requireMinFloorDepth = 0f;
 
     [Header("Depth limits")]
     public float minimumDepthBelowSurface = 2f;
@@ -59,10 +70,33 @@ public class FishSwimmer : MonoBehaviour
 
     [Header("Fleeing")]
     public float fleeDistance = 6f;
+    [Tooltip("Detection range multiplier while the player swims at normal speed (or floats).")]
+    public float swimDetectionMultiplier = 0.75f;
+    [Tooltip("Detection range multiplier while the player sprints. Blends between the two as the player speeds up.")]
+    public float sprintDetectionMultiplier = 1.5f;
     [Range(0f, 1f)] public float minimumSkittishness = 0.2f;
     [Range(0f, 1f)] public float maximumSkittishness = 0.9f;
     public float minimumFleeTime = 1.5f;
     public float maximumFleeTime = 3f;
+
+    [Header("Aggression (e.g. moray eel)")]
+    [Tooltip("Charges the player instead of fleeing when they get close.")]
+    public bool aggressive = false;
+    [Tooltip("Becomes aggressive and charges when the player gets this close (m).")]
+    public float aggroDistance = 7f;
+    public float attackSpeed = 4.5f;
+    [Tooltip("Bites when the mouth is this close (m, before body-size scaling).")]
+    public float biteRange = 0.8f;
+    public float biteDamage = 10f;
+    [Tooltip("Seconds after a bite before it will charge again.")]
+    public float biteCooldown = 2.5f;
+    [Tooltip("Gives up the chase after this many seconds, or when the player gets this far from its home (m).")]
+    public float attackTimeout = 8f;
+    public float giveUpDistance = 25f;
+    [Tooltip("Optional: chase this instead of the player (e.g. a fish the player is holding) - for stealing later.")]
+    public Transform attackTargetOverride;
+    /// <summary>Raised when the fish bites: (this fish, what it bit, damage). Hook the player's health / fish stealing here.</summary>
+    public event System.Action<FishSwimmer, Transform, float> Bit;
 
     [Header("Body wiggle")]
     public float tailSwingAngle = 18f;
@@ -85,6 +119,7 @@ public class FishSwimmer : MonoBehaviour
     public float Speed { get; private set; }
 
     Fish fish;
+    Vector3 deepSafePoint;
     public FishSchool school;
     [HideInInspector] public Vector3 ballOffset;
     [HideInInspector] public Vector3 ballAxis = Vector3.up;
@@ -106,6 +141,35 @@ public class FishSwimmer : MonoBehaviour
     bool initialised;
 
     static Transform player;
+    static PlayerMovement playerMove;
+    static Vector3 lastPlayerPos; static float lastSpeedTime; static int speedFrame = -1; static float playerSpeed;
+
+    /// <summary>How loud the player is right now: 0 = floating/slow, 1 = normal swim, 2 = full sprint (smoothed, measured once per frame).</summary>
+    static float PlayerNoise(Transform pl)
+    {
+        if (speedFrame != Time.frameCount)
+        {
+            float dt = Time.time - lastSpeedTime;   // time since the last measurement (fish only check a few times a second)
+            if (speedFrame < 0 || dt > 1f) { playerSpeed = 0f; }
+            else if (dt > 0.0001f) playerSpeed = Mathf.Lerp(playerSpeed, (pl.position - lastPlayerPos).magnitude / dt, 0.5f);
+            if (speedFrame < 0 || dt > 0.0001f) { lastPlayerPos = pl.position; lastSpeedTime = Time.time; }
+            speedFrame = Time.frameCount;
+        }
+        if (playerMove == null) playerMove = pl.GetComponent<PlayerMovement>();
+        float swim = playerMove != null ? playerMove.swimSpeed : 4f, sprint = playerMove != null ? playerMove.sprintSpeed : 7f;
+        return playerSpeed <= swim ? Mathf.Clamp01(playerSpeed / swim) : 1f + Mathf.Clamp01((playerSpeed - swim) / Mathf.Max(0.1f, sprint - swim));
+    }
+
+    float DetectionMultiplier(Transform pl) => DetectionMultiplierFor(pl, swimDetectionMultiplier, sprintDetectionMultiplier);
+
+    /// <summary>Detection range multiplier for the player's current speed (also used by schools).</summary>
+    public static float DetectionMultiplierFor(Transform pl, float swimMult, float sprintMult)
+    {
+        float n = PlayerNoise(pl);
+        return n <= 1f ? Mathf.Lerp(swimMult * 0.7f, swimMult, n) : Mathf.Lerp(swimMult, sprintMult, n - 1f);
+    }
+    float attackTimer, biteCooldownLeft;
+    Transform AttackTarget => attackTargetOverride != null ? attackTargetOverride : player;
 
     void Awake()
     {
@@ -135,6 +199,7 @@ public class FishSwimmer : MonoBehaviour
         if (TerrainRef == null) TerrainRef = terrain;
         forward = transform.forward;
         if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+        deepSafePoint = transform.position;
         Speed = Mathf.Max(Speed, cruiseSpeed * 0.5f);
         CurrentMode = Mode.Cruise;
         PickCruiseTarget();
@@ -192,6 +257,24 @@ public class FishSwimmer : MonoBehaviour
         {
             // Hide in the forest if it is on the far side of the fish from the threat... otherwise just bolt.
             Vector3 home = new Vector3(homeCenter.x, pos.y, homeCenter.y);
+            if (anchorPoints != null && anchorPoints.Count > 0)
+            {
+                // Dive into the closest coral that is not toward the threat.
+                float bd = float.MaxValue; Vector3 bc = home;
+                foreach (var a in anchorPoints)
+                {
+                    Vector3 to = a - pos; if (Vector3.Dot(to.normalized, dir) > 0.3f && to.magnitude > 2f) continue;
+                    float d = to.sqrMagnitude; if (d < bd) { bd = d; bc = a; }
+                }
+                home = bc;
+                Vector2 o = Random.insideUnitCircle * anchorRadius * 0.5f;
+                Vector3 hd = new Vector3(bc.x + o.x, 0f, bc.z + o.y);
+                hd.y = FloorAt(hd.x, hd.z) + Random.Range(homeMinHeightAboveFloor, homeMaxHeightAboveFloor);
+                target = ClampTarget(hd);
+                CurrentMode = Mode.Flee;
+                fleeTimer = Random.Range(minimumFleeTime, maximumFleeTime);
+                return;
+            }
             if (Vector3.Dot((home - pos).normalized, dir) > -0.2f) dest = home + Random.insideUnitSphere * homeRadius * 0.3f;
         }
         target = ClampTarget(dest);
@@ -235,18 +318,60 @@ public class FishSwimmer : MonoBehaviour
 
     void CheckPlayer(Transform pl, float dt)
     {
+        biteCooldownLeft -= dt;
+        if (aggressive)
+        {
+            var tgt = attackTargetOverride != null ? attackTargetOverride : pl;
+            if (tgt == null || CurrentMode == Mode.Flee) return;
+            if (CurrentMode == Mode.Attack) return;
+            playerCheckTimer -= dt;
+            if (playerCheckTimer > 0f) return;
+            playerCheckTimer = 0.15f;
+            float range = aggroDistance * DetectionMultiplier(pl != null ? pl : tgt);
+            if (biteCooldownLeft <= 0f && (tgt.position - transform.position).sqrMagnitude < range * range)
+            {
+                CurrentMode = Mode.Attack;
+                attackTimer = attackTimeout;
+            }
+            return;
+        }
         if (pl == null || CurrentMode == Mode.Flee) return;
         playerCheckTimer -= dt;
         if (playerCheckTimer > 0f) return;
         playerCheckTimer = 0.2f;
 
-        float scaledRange = fleeDistance * Mathf.Max(0.5f, transform.lossyScale.x * 1.5f);
+        float scaledRange = fleeDistance * Mathf.Max(0.5f, transform.lossyScale.x * 1.5f) * DetectionMultiplier(pl);
         if ((pl.position - transform.position).sqrMagnitude < scaledRange * scaledRange && Random.value < skittishness)
             Startle(pl.position);
     }
 
+    void UpdateAttack(float dt)
+    {
+        var tgt = AttackTarget;
+        attackTimer -= dt;
+        float scale = Mathf.Max(0.6f, transform.lossyScale.x);
+        bool lost = tgt == null || attackTimer <= 0f
+            || (tgt.position - transform.position).sqrMagnitude > giveUpDistance * giveUpDistance
+            || (hasHome && (new Vector2(tgt.position.x, tgt.position.z) - homeCenter).magnitude > homeRadius + giveUpDistance * 0.5f);
+        if (lost) { CurrentMode = Mode.Cruise; biteCooldownLeft = biteCooldown; PickCruiseTarget(); return; }
+
+        target = ClampTarget(tgt.position);
+        float reach = biteRange + 0.35f * scale;   // the mouth is about a third of a body length ahead of the centre
+        if ((tgt.position - transform.position).sqrMagnitude < reach * reach)
+        {
+            Bit?.Invoke(this, tgt, biteDamage);
+            biteCooldownLeft = biteCooldown;
+            // Snap and back off for a moment.
+            Vector3 away = (transform.position - tgt.position); away.y *= 0.3f; away = away.normalized;
+            target = ClampTarget(transform.position + away * Random.Range(4f, 7f));
+            CurrentMode = Mode.Flee;
+            fleeTimer = 0.9f;
+        }
+    }
+
     void UpdateMode(float dt)
     {
+        if (CurrentMode == Mode.Attack) { UpdateAttack(dt); return; }
         if (CurrentMode == Mode.Flee)
         {
             fleeTimer -= dt;
@@ -298,17 +423,45 @@ public class FishSwimmer : MonoBehaviour
         if (hasHome)
         {
             Vector2 p = homeCenter + Random.insideUnitCircle * homeRadius * 0.9f;
+            if (anchorPoints != null && anchorPoints.Count > 0)
+            {
+                Vector3 a = anchorPoints[Random.Range(0, anchorPoints.Count)];
+                p = new Vector2(a.x, a.z) + Random.insideUnitCircle * anchorRadius;
+            }
             float floor = FloorAt(p.x, p.y);
-            float y = floor + Random.Range(homeMinHeightAboveFloor, homeMaxHeightAboveFloor);
+            float y = homeUseSurfaceDepth
+                ? waterSurfaceY - Random.Range(homeMinDepthBelowSurface, homeMaxDepthBelowSurface)
+                : floor + Random.Range(homeMinHeightAboveFloor, homeMaxHeightAboveFloor);
             target = ClampTarget(new Vector3(p.x, y, p.y));
         }
         else PickRoamTarget(transform.position);
     }
 
+    bool DeepEnough(float x, float z) => waterSurfaceY - FloorAt(x, z) >= requireMinFloorDepth;
+
     void PickRoamTarget(Vector3 from)
     {
-        Vector2 p = new Vector2(from.x, from.z) + Random.insideUnitCircle.normalized * Random.Range(minimumRoamStep, maximumRoamStep);
-        target = OpenWaterPoint(p);
+        int tries = requireMinFloorDepth > 0f ? 16 : 1;
+        for (int k = 0; k < tries; k++)
+        {
+            float step = Random.Range(minimumRoamStep, maximumRoamStep) * Mathf.Lerp(1f, 0.3f, k / (float)tries);
+            Vector2 p = new Vector2(from.x, from.z) + Random.insideUnitCircle.normalized * step;
+            if (requireMinFloorDepth > 0f && !DeepEnough(p.x, p.y)) continue;
+            target = requireMinFloorDepth > 0f ? DeepPoint(p, from.y) : OpenWaterPoint(p);
+            return;
+        }
+        // Nowhere deep enough nearby: hang around the last deep spot.
+        Vector2 q = new Vector2(deepSafePoint.x, deepSafePoint.z) + Random.insideUnitCircle * 4f;
+        target = requireMinFloorDepth > 0f ? DeepPoint(q, transform.position.y) : OpenWaterPoint(q);
+    }
+
+    // Deep fish drift mostly sideways: the new target is only a little higher or lower than where the fish is now.
+    Vector3 DeepPoint(Vector2 p, float currentY)
+    {
+        p = ClampXZ(p);
+        float floor = FloorAt(p.x, p.y);
+        float y = Mathf.Clamp(currentY + Random.Range(-2.5f, 2.5f), floor + roamMinHeightAboveFloor, floor + roamMaxHeightAboveFloor);
+        return ClampTarget(new Vector3(p.x, y, p.y));
     }
 
     Vector3 OpenWaterPoint(Vector2 p)
@@ -356,6 +509,17 @@ public class FishSwimmer : MonoBehaviour
         // Look ahead for the terrain and swim up over it.
         float look = Mathf.Max(2f, Speed * 1.8f);
         Vector3 ahead = pos + forward * look;
+        if (requireMinFloorDepth > 0f)
+        {
+            // Stay in the deep: turn back toward the last deep spot if the water ahead is too shallow.
+            if (!DeepEnough(ahead.x, ahead.z))
+            {
+                Vector3 back = deepSafePoint - pos;
+                if (back.sqrMagnitude > 0.01f) desired = (desired * 0.2f + back.normalized).normalized;
+            }
+            else if (DeepEnough(pos.x, pos.z)) deepSafePoint = pos;
+        }
+
         float need = FloorAt(ahead.x, ahead.z) + minimumHeightAboveFloor + 0.4f;
         if (ahead.y < need) desired.y += (need - ahead.y) / look * 2f;
 
@@ -366,10 +530,10 @@ public class FishSwimmer : MonoBehaviour
         if (flat.sqrMagnitude < 0.0001f) flat = new Vector3(forward.x, 0f, forward.z);
         desired = (flat.normalized * Mathf.Sqrt(1f - desired.y * desired.y) + Vector3.up * desired.y).normalized;
 
-        float turn = turnSpeed * (CurrentMode == Mode.Flee ? 2f : 1f);
+        float turn = turnSpeed * (CurrentMode == Mode.Flee ? 2f : CurrentMode == Mode.Attack ? 2.5f : 1f);
         forward = Vector3.RotateTowards(forward, desired, turn * Mathf.Deg2Rad * dt, 0f).normalized;
 
-        float goal = CurrentMode == Mode.Flee ? fleeSpeed : cruiseSpeed;
+        float goal = CurrentMode == Mode.Flee ? fleeSpeed : CurrentMode == Mode.Attack ? attackSpeed : cruiseSpeed;
         if (school != null) goal = school.Speed * schoolSpeedFactor;
         goal *= Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(Vector3.Dot(forward, desired)));
         Speed = Mathf.MoveTowards(Speed, goal, acceleration * dt);

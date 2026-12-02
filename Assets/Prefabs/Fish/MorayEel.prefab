@@ -1,0 +1,256 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8448133572766955167
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3739615543851862748}
+  - component: {fileID: 869921073565887496}
+  - component: {fileID: 7041724253911616295}
+  - component: {fileID: 6920201821084171201}
+  - component: {fileID: 2305238116141078449}
+  m_Layer: 0
+  m_Name: MorayEel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3739615543851862748
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8448133572766955167}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3907171350637317817}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &869921073565887496
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8448133572766955167}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.12
+  m_Height: 1
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &7041724253911616295
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8448133572766955167}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &6920201821084171201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8448133572766955167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3be5612802bf3c4e989a9ef41581fab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Fish
+  speciesName: Moray Eel
+  maxHealth: 40
+  survivesGrab: 1
+  struggleAngle: 35
+  struggleSpeed: 18
+  deadSinkSpeed: 0.35
+  deadRollDegrees: 180
+  swimHeadSign: 1
+  swimWaveLength: 0.6
+  swimStyle: 0
+  downstrokeBoost: 0.15
+  body: {fileID: 3907171350637317817}
+--- !u!114 &2305238116141078449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8448133572766955167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 717faabf57f4d004891463a00532fbfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishSwimmer
+  terrain: {fileID: 0}
+  waterSurfaceY: 0
+  worldEdgeMargin: 30
+  anchorPoints: []
+  anchorRadius: 2.5
+  hasHome: 0
+  homeCenter: {x: 0, y: 0}
+  homeRadius: 20
+  homeMinHeightAboveFloor: 1
+  homeMaxHeightAboveFloor: 12
+  homeUseSurfaceDepth: 0
+  homeMinDepthBelowSurface: 6
+  homeMaxDepthBelowSurface: 20
+  tripChance: 0.5
+  minimumTripDistance: 25
+  maximumTripDistance: 80
+  minimumTripWaypoints: 2
+  maximumTripWaypoints: 4
+  minimumTimeBetweenTrips: 25
+  maximumTimeBetweenTrips: 70
+  minimumRoamStep: 10
+  maximumRoamStep: 35
+  roamMinHeightAboveFloor: 3
+  roamMaxHeightAboveFloor: 20
+  requireMinFloorDepth: 0
+  minimumDepthBelowSurface: 2
+  maximumDepthBelowSurface: 45
+  minimumHeightAboveFloor: 0.25
+  minimumCruiseSpeed: 0.5
+  maximumCruiseSpeed: 1.1
+  minimumFleeSpeed: 2.5
+  maximumFleeSpeed: 3.5
+  acceleration: 2
+  minimumTurnSpeed: 40
+  maximumTurnSpeed: 80
+  maximumPitch: 35
+  fleeDistance: 0
+  minimumSkittishness: 0.2
+  maximumSkittishness: 0.9
+  minimumFleeTime: 1.5
+  maximumFleeTime: 3
+  aggressive: 0
+  aggroDistance: 7
+  attackSpeed: 4.5
+  biteRange: 0.8
+  biteDamage: 10
+  biteCooldown: 2.5
+  attackTimeout: 8
+  giveUpDistance: 25
+  attackTargetOverride: {fileID: 0}
+  tailSwingAngle: 18
+  wiggleFrequency: 0.8
+  wigglePerSpeed: 1.5
+  maximumWiggleFrequency: 3
+  sprintAnimationSpeed: 0.7
+  swimAmplitudeSlow: 0.07
+  swimAmplitudeFast: 0.12
+  farDistance: 120
+  farUpdateInterval: 0.25
+  school: {fileID: 0}
+  ballOffset: {x: 0, y: 0, z: 0}
+  ballAxis: {x: 0, y: 1, z: 0}
+  ballOmega: 0
+  darting: 0
+  ballAngle: 0
+  ballOmegaEff: 0
+--- !u!1001 &3581407172114737490
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3739615543851862748}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: m_Name
+      value: Body
+      objectReference: {fileID: 0}
+    - target: {fileID: 6952541459094463622, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0faa952ea4127e1498c4c90a2afeeccf, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+--- !u!4 &3907171350637317817 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: db928d3b7fa4ede488d92f896be4e8b6, type: 3}
+  m_PrefabInstance: {fileID: 3581407172114737490}
+  m_PrefabAsset: {fileID: 0}

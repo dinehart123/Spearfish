@@ -4,8 +4,6 @@ Shader "Spearfish/Fish Flap"
 {
     Properties
     {
-        [HideInInspector] _SwimParams("Swim (phase, amplitude, head sign, wavelength)", Vector) = (0,0,1,0.9)
-        [HideInInspector] _SwimExtra("Swim extra (style)", Vector) = (1,0,0,0)
         // Specular vs Metallic workflow
         _WorkflowMode("WorkflowMode", Float) = 1.0
 

@@ -31,7 +31,7 @@ public class ConditionalDrawer : PropertyDrawer
     public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
     {
         if (!Visible(property)) return -EditorGUIUtility.standardVerticalSpacing;   // takes no space at all
-        float h = EditorGUI.GetPropertyHeight(property, label, true);
+        float h = EditorGUI.GetPropertyHeight(property, new GUIContent(property.displayName, property.tooltip), true);
         if (attribute is SectionAttribute) h += EditorGUIUtility.singleLineHeight + 6f;
         return h;
     }
@@ -46,6 +46,6 @@ public class ConditionalDrawer : PropertyDrawer
             position.y += EditorGUIUtility.singleLineHeight + 6f;
             position.height -= EditorGUIUtility.singleLineHeight + 6f;
         }
-        EditorGUI.PropertyField(position, property, label, true);
+        EditorGUI.PropertyField(position, property, new GUIContent(property.displayName, property.tooltip), true);
     }
 }

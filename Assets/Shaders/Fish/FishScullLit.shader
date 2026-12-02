@@ -4,7 +4,6 @@ Shader "Spearfish/Fish Scull"
 {
     Properties
     {
-        [HideInInspector] _SwimParams("Swim (phase, amplitude, head sign, wavelength)", Vector) = (0,0,1,0.9)
         // Specular vs Metallic workflow
         _WorkflowMode("WorkflowMode", Float) = 1.0
 

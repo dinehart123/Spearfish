@@ -153,6 +153,8 @@ MonoBehaviour:
   maximumTurnSpeed: 110
   maximumPitch: 35
   fleeDistance: 6
+  swimDetectionMultiplier: 0.85
+  sprintDetectionMultiplier: 1.35
   minimumSkittishness: 0.2
   maximumSkittishness: 0.9
   minimumFleeTime: 1.5
