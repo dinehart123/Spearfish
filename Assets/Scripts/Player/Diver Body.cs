@@ -20,6 +20,12 @@ public class DiverBody : MonoBehaviour
     [Tooltip("Only if your body mesh still has a head: shrinks it to nothing (leaves a small blob). The setup menu already removes the head from the mesh, so leave this off.")]
     public bool hideHead = false;
 
+    [Header("Holding a weapon (set by the WeaponHolder)")]
+    public Transform rightHandTarget;
+    public Transform leftHandTarget;
+    [Tooltip("Where the elbows bend toward while holding something: x outward, y down, z back (relative to where you face).")]
+    public Vector3 elbowPole = new Vector3(0.6f, -1f, -0.4f);
+
     [Header("Standing on the ground")]
     [Tooltip("When standing, lowers the body so the feet touch the ground instead of hovering. Turn off to place the body purely from the camera.")]
     public bool groundFeet = true;
@@ -206,6 +212,10 @@ public class DiverBody : MonoBehaviour
             if (haveStand) root.position += Vector3.up * (standShift * (1f - Mathf.SmoothStep(0f, 1f, swimBlend)));
         }
 
+        // Holding a weapon: the arm reaches for the grip (two-bone reach; the elbow bends outward and down).
+        if (rightHandTarget != null) HoldWithArm(upperArmR, lowerArmR, handR, rightHandTarget, 1f, yaw);
+        if (leftHandTarget != null) HoldWithArm(upperArmL, lowerArmL, handL, leftHandTarget, -1f, yaw);
+
         if (hideHead && head != null) head.localScale = Vector3.zero;
         if (logReport && !reported && Time.frameCount > 5) Report();
 
@@ -329,6 +339,28 @@ public class DiverBody : MonoBehaviour
         Vector3 cur = child.position - bone.position;
         if (cur.sqrMagnitude < 1e-8f || worldDir.sqrMagnitude < 1e-8f || float.IsNaN(worldDir.x + worldDir.y + worldDir.z)) return;
         bone.rotation = Quaternion.FromToRotation(cur, worldDir.normalized) * bone.rotation;
+    }
+
+    // Arm reaches a point: the upper arm and forearm are turned so the hand ends on the target (as far as the arm can reach).
+    void HoldWithArm(Transform upper, Transform lower, Transform hand, Transform target, float side, float yaw)
+    {
+        if (upper == null || lower == null || hand == null || target == null) return;
+        Vector3 sh = upper.position, el = lower.position, wr = hand.position;
+        float l1 = (el - sh).magnitude, l2 = (wr - el).magnitude;
+        Vector3 to = target.position - sh;
+        float dist = to.magnitude;
+        if (l1 < 1e-4f || l2 < 1e-4f || dist < 1e-4f || float.IsNaN(dist)) return;
+        Vector3 u = to / dist;
+        float d = Mathf.Clamp(dist, Mathf.Abs(l1 - l2) + 0.01f, l1 + l2 - 0.002f);
+        float a = (l1 * l1 - l2 * l2 + d * d) / (2f * d);
+        float h = Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - a * a));
+        Vector3 pole = Quaternion.Euler(0f, yaw, 0f) * new Vector3(side * elbowPole.x, elbowPole.y, elbowPole.z);
+        pole -= u * Vector3.Dot(pole, u);
+        pole = pole.sqrMagnitude < 1e-6f ? Vector3.down : pole.normalized;
+        Vector3 elbow = sh + u * a + pole * h;
+        Vector3 wrist = sh + u * d;
+        LimbWorld(upper, lower, elbow - sh);
+        LimbWorld(lower, hand, wrist - lower.position);
     }
 
     // Turn 'bone' so the line from it to 'child' points along 'bodyDir' (given in body space).
