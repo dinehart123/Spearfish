@@ -193,26 +193,49 @@ MonoBehaviour:
     unlocked: 1
     position: {x: 0, y: 0, z: 0}
     rotation: {x: 0, y: 0, z: 0}
+    swimPosition: {x: 0, y: 0, z: 0}
+    swimRotation: {x: 0, y: 0, z: 0}
     scale: 1
+    sway: 1
+    gripCurl: 1
+    palmGap: 0.025
   - name: Knife
     prefab: {fileID: 406427414345124450, guid: 9b9dc672c23757e46bc2e9284cdb75d4, type: 3}
     unlocked: 1
-    position: {x: 0.22, y: -0.22, z: 0.33}
-    rotation: {x: -22, y: -10, z: 180}
+    position: {x: 0.2, y: -0.19, z: 0.32}
+    rotation: {x: -28, y: -8, z: 0}
+    swimPosition: {x: 0.19, y: -0.12, z: 0.25}
+    swimRotation: {x: -8, y: -6, z: 0}
     scale: 1
+    sway: 0.7
+    gripCurl: 1.05
+    palmGap: 0.018
   - name: Spear
     prefab: {fileID: 1070962775475747499, guid: c8fa7a82650249a4cac734ac1ec53403, type: 3}
     unlocked: 1
-    position: {x: 0.22, y: -0.22, z: 0.4}
-    rotation: {x: -8, y: -4, z: 0}
+    position: {x: 0.22, y: -0.2, z: 0.32}
+    rotation: {x: -50, y: 5, z: 0}
+    swimPosition: {x: 0.19, y: -0.12, z: 0.27}
+    swimRotation: {x: -4, y: -4, z: 0}
     scale: 1
+    sway: 1.2
+    gripCurl: 1
+    palmGap: 0.02
   - name: Speargun
     prefab: {fileID: 5719197120829094058, guid: 9179b13643a74e2469581bfb68c42949, type: 3}
     unlocked: 1
-    position: {x: 0.2, y: -0.2, z: 0.34}
-    rotation: {x: 0, y: -2, z: 0}
+    position: {x: 0.05, y: -0.21, z: 0.24}
+    rotation: {x: 14, y: -2, z: 0}
+    swimPosition: {x: 0.03, y: -0.12, z: 0.16}
+    swimRotation: {x: 0, y: -1, z: 0}
     scale: 1
+    sway: 0.6
+    gripCurl: 1
+    palmGap: 0.025
   startSlot: 0
+  maxLookDownOnLand: 35
+  raiseTime: 0.4
+  poseVersion: 4
   numberKeys: 1
   mouseWheel: 1
 --- !u!1 &76296289
@@ -569,12 +592,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.8709706, y: -0.6373731}
+    - offset: {x: 0.8847139, y: -0.9619148}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.40804756, y: -0.1234751}
+    - offset: {x: -0.45463127, y: -0.57771534}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -1050,12 +1073,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.50306433, y: 0.4628723}
+    - offset: {x: -0.49307954, y: 0.50007915}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.0018030405, y: 0.7771424}
+    - offset: {x: -0.7558691, y: 0.5771159}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -1144,12 +1167,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.8523007}
+  - offset: {x: 0.1, y: -0.076930195}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.69835466}
+  - offset: {x: 0.22, y: -0.10268835}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -1209,12 +1232,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.9595013, y: -0.8471345}
+  - offset: {x: -0.15392482, y: -0.21653984}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.9546948, y: -0.42907017}
+  - offset: {x: -0.39587304, y: -0.50260043}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -2851,12 +2874,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.3903414, y: -0.16962622}
+  - offset: {x: -0.52636296, y: -0.45161936}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.89980686, y: -0.57921976}
+  - offset: {x: -0.26791692, y: -0.6376513}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -3750,12 +3773,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.37551448}
+    - offset: {x: -0.961154, y: -0.87304723}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.6501227}
+    - offset: {x: -0.40515426, y: -0.3456797}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}

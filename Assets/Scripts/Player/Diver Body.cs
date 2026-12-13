@@ -16,7 +16,8 @@ public class DiverBody : MonoBehaviour
 
     [Header("Placement")]
     [Tooltip("Where the camera sits relative to the neck bone, in body space (x sideways, y up the head, z forward out of the face).")]
-    public Vector3 eyeOffset = new Vector3(0f, 0.08f, 0.2f);
+    public Vector3 eyeOffset = new Vector3(0f, 0.10f, 0.10f);
+    [HideInInspector] public int eyeVersion;
     [Tooltip("Only if your body mesh still has a head: shrinks it to nothing (leaves a small blob). The setup menu already removes the head from the mesh, so leave this off.")]
     public bool hideHead = false;
 
@@ -24,12 +25,22 @@ public class DiverBody : MonoBehaviour
     public Transform rightHandTarget;
     public Transform leftHandTarget;
     [Tooltip("Where the elbows bend toward while holding something: x outward, y down, z back (relative to where you face).")]
-    public Vector3 elbowPole = new Vector3(0.6f, -1f, -0.4f);
+    public Vector3 elbowPole = new Vector3(0.8f, -1f, -0.25f);
+    [Tooltip("How far the fingers close around the grip (1 = full grip, 0 = open hand). Set per weapon by the WeaponHolder.")]
+    [Range(0f, 1.3f)] public float gripCurl = 1f;
+    [Tooltip("Distance from the grip's centre line to the middle of the palm, in meters (thicker handle = bigger).")]
+    public float palmGap = 0.025f;
+    [Tooltip("The arm never bends tighter than this share of its full length (shoulder to wrist). Stops the arm folding into itself.")]
+    [Range(0.4f, 0.95f)] public float minArmReach = 0.62f;
+    [Tooltip("The arm never stretches further than this share of its full length: a weapon placed out of reach is brought back to the hand.")]
+    [Range(0.6f, 1f)] public float maxArmReach = 0.97f;
+    [Tooltip("How far (degrees) the hand may turn around a handle to keep the wrist straight with the forearm.")]
+    [Range(0f, 180f)] public float maxGripTwist = 120f;
 
     [Header("Standing on the ground")]
-    [Tooltip("When standing, lowers the body so the feet touch the ground instead of hovering. Turn off to place the body purely from the camera.")]
+    [Tooltip("When standing, sizes the body so the feet touch the ground while the eyes stay at the camera (the head is never moved). Turn off to use the model's own size.")]
     public bool groundFeet = true;
-    [Tooltip("Fine-tune in meters: positive lifts the feet, negative sinks them into the ground.")]
+    [Tooltip("Fine-tune in meters: positive makes the body a little taller (feet sink), negative shorter (feet lift).")]
     public float footAdjust = 0f;
     [Tooltip("Thickness of the foot under the ball-of-foot bone, in meters.")]
     public float soleOffset = 0.03f;
@@ -69,6 +80,27 @@ public class DiverBody : MonoBehaviour
     public float kneeBend = 0.6f;
     [Tooltip("How far the arms swing while walking.")]
     public float armSwing = 0.45f;
+
+    /// <summary>0 = on foot, 1 = swimming (smoothed).</summary>
+    public float SwimAmount => Mathf.SmoothStep(0f, 1f, swimBlend);
+    /// <summary>0..1 how fast the player is walking on foot.</summary>
+    public float WalkAmount => walkSpeed01;
+    /// <summary>0..1 how fast the player is moving (1 = full sprint).</summary>
+    public float SpeedAmount => speed01;
+    public float WalkPhase => walkPhase;
+    public float KickPhase => kickPhase;
+
+    class HandRig
+    {
+        public bool ok;
+        public Quaternion basisInv;            // hand-local frame (index direction, back of hand) -> identity
+        public Vector3 palmLocal;              // middle of the palm, in hand-local space (unscaled)
+        public Transform[][] chains;           // index, middle, ring, pinky: 3 joints + tip each
+        public Transform[] thumb;              // 3 joints + tip
+        public Quaternion[][] rest;
+        public Quaternion[] thumbRest;
+    }
+    HandRig rigR, rigL;
 
     Transform root, head;
     Transform clavicleL, clavicleR, upperArmL, upperArmR, lowerArmL, lowerArmR, handL, handR;
@@ -123,6 +155,8 @@ public class DiverBody : MonoBehaviour
         sideL = Mathf.Sign((fix * root.InverseTransformPoint(upperArmL.position)).x);
         if (sideL == 0f) sideL = 1f;
         eyeLocal = fix * root.InverseTransformPoint(head.position) + eyeOffset;
+        rigR = BuildRig(handR, "_r");
+        rigL = BuildRig(handL, "_l");
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
         var cam = cameraTransform != null ? cameraTransform.GetComponent<Camera>() : null;
         int hl = LayerMask.NameToLayer(hiddenFromPlayerLayer);
@@ -166,6 +200,11 @@ public class DiverBody : MonoBehaviour
 
         // Reset the pose, then place the body so the neck sits at the camera.
         for (int i = 0; i < all.Length; i++) if (all[i] != null) all[i].localRotation = rest[i];
+        ResetRig(rigR); ResetRig(rigL);
+        // Standing: the body is sized to fit between the camera (the eyes) and the ground, so the eyes stay exactly at the camera
+        // and the feet touch the floor. (Swimming uses the normal size.)
+        if (!haveBase) { baseScale = root.localScale; haveBase = true; }
+        root.localScale = baseScale * Mathf.Lerp(standScale, 1f, sb);
         float s = root.lossyScale.x;
         if (float.IsNaN(R.x) || float.IsNaN(cameraTransform.position.x)) return;
         curR = R;
@@ -196,7 +235,7 @@ public class DiverBody : MonoBehaviour
         Limb(footL, ballL, Vector3.Lerp(FootRest(footL, ballL), new Vector3(0f, -0.75f, -0.35f).normalized, sb));
         Limb(footR, ballR, Vector3.Lerp(FootRest(footR, ballR), new Vector3(0f, -0.75f, -0.35f).normalized, sb));
 
-        // Standing: lower the body so the soles touch the ground (the collider's bottom), not float above it.
+        // Standing still: work out what size makes the soles reach the ground while the eyes stay at the camera.
         if (groundFeet && ballL != null && ballR != null)
         {
             if (cc == null && movement != null) cc = movement.GetComponent<CharacterController>();
@@ -204,17 +243,22 @@ public class DiverBody : MonoBehaviour
             {
                 float lowest = Mathf.Min(Mathf.Min(footL.position.y, footR.position.y), Mathf.Min(ballL.position.y, ballR.position.y)) - soleOffset * s;
                 Transform pt = cc.transform;
-                float ccBottom = pt.position.y + (cc.center.y - cc.height * 0.5f) * pt.lossyScale.y - cc.skinWidth * 0.5f;
-                float want = Mathf.Clamp(ccBottom - lowest + footAdjust, -0.6f, 0.6f);
-                standShift = haveStand ? Mathf.Lerp(standShift, want, Mathf.Clamp01(Time.deltaTime * 8f)) : want;
-                haveStand = true;
+                float ground = pt.position.y + (cc.center.y - cc.height * 0.5f) * pt.lossyScale.y - cc.skinWidth * 0.5f;
+                float eyeToSole = cameraTransform.position.y - lowest;
+                float eyeToGround = cameraTransform.position.y - ground + footAdjust;
+                if (eyeToSole > 0.3f && eyeToGround > 0.3f)
+                {
+                    float target = Mathf.Clamp(standScale * eyeToGround / eyeToSole, 0.8f, 1.3f);
+                    standScale = haveStand ? Mathf.Lerp(standScale, target, Mathf.Clamp01(Time.deltaTime * 5f)) : target;
+                    haveStand = true;
+                }
             }
-            if (haveStand) root.position += Vector3.up * (standShift * (1f - Mathf.SmoothStep(0f, 1f, swimBlend)));
         }
 
         // Holding a weapon: the arm reaches for the grip (two-bone reach; the elbow bends outward and down).
-        if (rightHandTarget != null) HoldWithArm(upperArmR, lowerArmR, handR, rightHandTarget, 1f, yaw);
-        if (leftHandTarget != null) HoldWithArm(upperArmL, lowerArmL, handL, leftHandTarget, -1f, yaw);
+        FitWeaponToArms();
+        if (rightHandTarget != null) HoldGrip(upperArmR, lowerArmR, handR, rigR, rightHandTarget, 1f, yaw);
+        if (leftHandTarget != null) HoldGrip(upperArmL, lowerArmL, handL, rigL, leftHandTarget, -1f, yaw);
 
         if (hideHead && head != null) head.localScale = Vector3.zero;
         if (logReport && !reported && Time.frameCount > 5) Report();
@@ -224,12 +268,13 @@ public class DiverBody : MonoBehaviour
         if (bad)
         {
             for (int i = 0; i < all.Length; i++) if (all[i] != null) all[i].localRotation = rest[i];
+            ResetRig(rigR); ResetRig(rigL);
             if (!warnedNaN) { warnedNaN = true; Debug.LogError("DiverBody: the pose produced an invalid number and was reset. Please report this.", this); }
         }
     }
     bool warnedNaN;
     CharacterController cc;
-    float standShift; bool haveStand;
+    float standScale = 1f; bool haveStand, haveBase; Vector3 baseScale = Vector3.one;
 
     [Header("Debug")]
     [Tooltip("Prints a short report to the Console once when Play starts (what renders, where the body is). Turn off when everything works.")]
@@ -341,13 +386,171 @@ public class DiverBody : MonoBehaviour
         bone.rotation = Quaternion.FromToRotation(cur, worldDir.normalized) * bone.rotation;
     }
 
-    // Arm reaches a point: the upper arm and forearm are turned so the hand ends on the target (as far as the arm can reach).
-    void HoldWithArm(Transform upper, Transform lower, Transform hand, Transform target, float side, float yaw)
+    // ---------- holding a weapon ----------
+    // A grip point on a weapon is a small transform: its forward (blue) = the direction the index finger side points
+    // along the handle, its up (green) = the side the back of the hand is on. The hand is turned to match it, the palm is
+    // put against the handle, the arm reaches there, and the fingers and thumb close around the handle.
+
+    HandRig BuildRig(Transform hand, string s)
     {
-        if (upper == null || lower == null || hand == null || target == null) return;
+        var r = new HandRig();
+        if (hand == null) return r;
+        string[] names = { "index", "middle", "ring", "pinky" };
+        r.chains = new Transform[4][]; r.rest = new Quaternion[4][];
+        for (int f = 0; f < 4; f++)
+        {
+            r.chains[f] = new[] { Find(hand, names[f] + "_01" + s), Find(hand, names[f] + "_02" + s), Find(hand, names[f] + "_03" + s), Find(hand, names[f] + "_04_leaf" + s) };
+            r.rest[f] = new Quaternion[3];
+            for (int j = 0; j < 3; j++) if (r.chains[f][j] != null) r.rest[f][j] = r.chains[f][j].localRotation;
+        }
+        r.thumb = new[] { Find(hand, "thumb_01" + s), Find(hand, "thumb_02" + s), Find(hand, "thumb_03" + s), Find(hand, "thumb_04_leaf" + s) };
+        r.thumbRest = new Quaternion[3];
+        for (int j = 0; j < 3; j++) if (r.thumb[j] != null) r.thumbRest[j] = r.thumb[j].localRotation;
+
+        Transform index = r.chains[0][0], middle = r.chains[1][0], pinky = r.chains[3][0], thumbTip = r.thumb[3] != null ? r.thumb[3] : r.thumb[2];
+        if (index == null || middle == null || pinky == null || thumbTip == null) { Debug.LogWarning("DiverBody: finger bones not found on " + hand.name + "; the hand will not close around weapons.", this); return r; }
+
+        // Measured on the model itself, in the hand's own space, so it works for either hand and any export.
+        Vector3 fing = hand.InverseTransformDirection(middle.position - hand.position).normalized;
+        Vector3 across = hand.InverseTransformDirection(index.position - pinky.position).normalized;   // pinky -> index
+        Vector3 palm = Vector3.Cross(fing, across).normalized;
+        if (Vector3.Dot(hand.InverseTransformDirection(thumbTip.position - hand.position), palm) < 0f) palm = -palm;   // the thumb sits on the palm side
+        r.basisInv = Quaternion.Inverse(Quaternion.LookRotation(across, -palm));
+        // Middle of the palm, in hand-local directions, in meters of the model at its natural size (scale-proof).
+        Vector3 p = Vector3.Lerp(hand.position, middle.position, 0.8f);
+        float arm = hand.parent != null && hand.parent.parent != null
+            ? (hand.parent.position - hand.parent.parent.position).magnitude + (hand.position - hand.parent.position).magnitude : 0f;
+        float toModel = arm > 1e-5f ? ModelArmLength / arm : 1f;
+        r.palmLocal = hand.InverseTransformDirection(p - hand.position) * toModel;
+        r.ok = true;
+        return r;
+    }
+
+    void ResetRig(HandRig r)
+    {
+        if (r == null || !r.ok) return;
+        for (int f = 0; f < 4; f++) for (int j = 0; j < 3; j++) if (r.chains[f][j] != null) r.chains[f][j].localRotation = r.rest[f][j];
+        for (int j = 0; j < 3; j++) if (r.thumb[j] != null) r.thumb[j].localRotation = r.thumbRest[j];
+    }
+
+    const float ModelArmLength = 0.4865f;   // shoulder to wrist of the base character, in meters
+    static readonly float[] curlAngles = { 62f, 88f, 62f };
+    // Where the thumb joints aim, in the grip's frame (x = across, y = back of hand; meters at normal size).
+    static readonly Vector2[] thumbPath = { new Vector2(0.034f, -0.012f), new Vector2(0.016f, -0.028f), new Vector2(-0.004f, -0.032f) };
+
+    // Where the wrist must be for the palm to sit on this grip.
+    Vector3 WristFor(Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip, out float armLen)
+    {
+        armLen = (lower.position - upper.position).magnitude + (hand.position - lower.position).magnitude;
+        if (rig == null || !rig.ok) return grip.position;
+        float sc = armLen / ModelArmLength;
+        Quaternion want = grip.rotation * rig.basisInv;
+        return grip.position + grip.up * (palmGap * sc) - want * (rig.palmLocal * sc);
+    }
+
+    // How far the weapon has to move so this arm is neither folded into itself nor stretched past its length.
+    Vector3 ReachCorrection(Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip)
+    {
+        if (upper == null || lower == null || hand == null || grip == null) return Vector3.zero;
+        Vector3 w = WristFor(upper, lower, hand, rig, grip, out float len);
+        Vector3 d = w - upper.position;
+        float dist = d.magnitude;
+        if (dist < 1e-5f || len < 1e-5f) return Vector3.zero;
+        float lo = len * minArmReach, hi = len * maxArmReach;
+        if (dist < lo) return d / dist * (lo - dist);       // too close: push out
+        if (dist > hi) return d / dist * (hi - dist);       // out of reach: pull in
+        return Vector3.zero;
+    }
+
+    // Moves the held weapon (both hands together) until every hand on it can reach its grip comfortably.
+    void FitWeaponToArms()
+    {
+        Transform any = rightHandTarget != null ? rightHandTarget : leftHandTarget;
+        if (any == null) return;
+        Transform weapon = any;
+        while (weapon.parent != null && weapon.parent.name != "WeaponMount") weapon = weapon.parent;
+        for (int it = 0; it < 4; it++)
+        {
+            Vector3 r = rightHandTarget != null ? ReachCorrection(upperArmR, lowerArmR, handR, rigR, rightHandTarget) : Vector3.zero;
+            Vector3 l = leftHandTarget != null ? ReachCorrection(upperArmL, lowerArmL, handL, rigL, leftHandTarget) : Vector3.zero;
+            Vector3 move = (rightHandTarget != null && leftHandTarget != null) ? (r + l) * 0.5f : r + l;
+            if (move.sqrMagnitude < 1e-8f || float.IsNaN(move.x + move.y + move.z)) break;
+            weapon.position += move;
+        }
+    }
+
+    void HoldGrip(Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip, float side, float yaw)
+    {
+        if (upper == null || lower == null || hand == null || grip == null) return;
+        if (rig == null || !rig.ok) { ReachArm(upper, lower, hand, grip.position, side, yaw); return; }
+
+        // The hand may turn around the handle (as a real hand does) so the wrist stays in line with the forearm
+        // instead of bending sharply. The grip gives the handle's direction; the twist round it is chosen here.
+        float armNow = (lower.position - upper.position).magnitude + (hand.position - lower.position).magnitude;
+        float sc = armNow / ModelArmLength;
+        Transform handleT = grip.childCount > 0 ? grip.Find("Handle") : null;   // optional: the handle's own direction
+        Vector3 axisA = handleT != null ? handleT.forward : grip.forward;
+        Vector3 wo0 = grip.up * (palmGap * sc) - (grip.rotation * rig.basisInv) * (rig.palmLocal * sc);   // grip -> wrist
+        Quaternion twist = Quaternion.identity;
+        Vector3 wristTarget = grip.position + wo0;
+        for (int it = 0; it < 2; it++)
+        {
+            ReachArm(upper, lower, hand, wristTarget, side, yaw);
+            Vector3 toElbow = Vector3.ProjectOnPlane(lower.position - grip.position, axisA);
+            Vector3 wo = Vector3.ProjectOnPlane(wo0, axisA);
+            if (toElbow.sqrMagnitude < 1e-8f || wo.sqrMagnitude < 1e-8f) break;
+            float ang = Mathf.Clamp(Vector3.SignedAngle(wo, toElbow, axisA), -maxGripTwist, maxGripTwist);
+            twist = Quaternion.AngleAxis(ang, axisA);
+            wristTarget = grip.position + twist * wo0;
+        }
+        ReachArm(upper, lower, hand, wristTarget, side, yaw);
+        Quaternion gripRot = twist * grip.rotation;
+        Quaternion want = gripRot * rig.basisInv;
+        if (float.IsNaN(want.x + want.y + want.z + want.w)) return;
+        hand.rotation = want;
+        Vector3 gUp = gripRot * Vector3.up, gRight = gripRot * Vector3.right, gFwd = gripRot * Vector3.forward;
+
+        // Close the fingers toward the palm (around the handle), then the thumb over them.
+        Vector3 palmDir = -gUp;
+        float c = Mathf.Max(0f, gripCurl);
+        for (int f = 0; f < 4; f++)
+        {
+            var ch = rig.chains[f];
+            if (ch[0] == null || ch[1] == null) continue;
+            Vector3 seg = ch[1].position - ch[0].position;
+            Vector3 axis = Vector3.Cross(seg, palmDir);
+            if (axis.sqrMagnitude < 1e-10f) continue;
+            axis.Normalize();
+            float extra = f * 4f;   // outer fingers close a little more, like a real fist
+            for (int j = 0; j < 3; j++)
+                if (ch[j] != null) ch[j].rotation = Quaternion.AngleAxis((curlAngles[j] + (j == 0 ? extra : 0f)) * c, axis) * ch[j].rotation;
+        }
+        // Thumb: wraps round the other side of the handle and rests over the index finger (aimed joint by joint).
+        var th = rig.thumb;
+        if (c > 0.05f && th[0] != null && th[1] != null && th[2] != null && th[3] != null && rig.chains[0][0] != null)
+        {
+            Vector3 o = grip.position, gx = gRight, gy = gUp, gz = gFwd;
+            float sx = Mathf.Sign(Vector3.Dot(th[0].position - o, gx)); if (sx == 0f) sx = 1f;   // which side the thumb is on
+            float zi = Vector3.Dot(rig.chains[0][0].position - o, gz);
+            float k = Mathf.Clamp01(c);
+            for (int j = 0; j < 3; j++)
+            {
+                Vector3 q = o + gx * (sx * thumbPath[j].x * sc) + gy * (thumbPath[j].y * sc) + gz * (zi - (0.004f + 0.004f * j) * sc);
+                Vector3 seg = th[j + 1].position - th[j].position;
+                Vector3 to = q - th[j].position;
+                if (seg.sqrMagnitude < 1e-10f || to.sqrMagnitude < 1e-10f) continue;
+                Quaternion full = Quaternion.FromToRotation(seg, to);
+                th[j].rotation = Quaternion.Slerp(Quaternion.identity, full, k) * th[j].rotation;
+            }
+        }
+    }
+
+    // Two-bone reach: the upper arm and forearm are turned so the wrist ends on the target (as far as the arm can reach).
+    void ReachArm(Transform upper, Transform lower, Transform hand, Vector3 target, float side, float yaw)
+    {
         Vector3 sh = upper.position, el = lower.position, wr = hand.position;
         float l1 = (el - sh).magnitude, l2 = (wr - el).magnitude;
-        Vector3 to = target.position - sh;
+        Vector3 to = target - sh;
         float dist = to.magnitude;
         if (l1 < 1e-4f || l2 < 1e-4f || dist < 1e-4f || float.IsNaN(dist)) return;
         Vector3 u = to / dist;
@@ -362,6 +565,14 @@ public class DiverBody : MonoBehaviour
         LimbWorld(upper, lower, elbow - sh);
         LimbWorld(lower, hand, wrist - lower.position);
     }
+
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        // Version 2: the camera sits at the eyes (measured from the eye mesh) instead of 10 cm in front of the face.
+        if (eyeVersion < 2) { eyeOffset = new Vector3(0f, 0.10f, 0.10f); eyeVersion = 2; }
+    }
+#endif
 
     // Turn 'bone' so the line from it to 'child' points along 'bodyDir' (given in body space).
     void Limb(Transform bone, Transform child, Vector3 bodyDir)

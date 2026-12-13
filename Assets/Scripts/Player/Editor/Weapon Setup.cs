@@ -18,6 +18,7 @@ public static class WeaponSetup
     const string PrefabDir = "Assets/Prefabs/Weapons";
     const string MatDir = "Assets/Materials/Weapons";
 
+    // v4: grips turned so the wrist is behind the handle (no folded arms) and the thumb wraps the handle.
     [MenuItem("Spearfish/Player/Add Weapons")]
     static void Run()
     {
@@ -25,8 +26,8 @@ public static class WeaponSetup
         AssetDatabase.Refresh();
         FixTextureImports();
 
-        var knife = BuildSimple("Knife", Converted + "/Knife.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.18f), null);
-        var spear = BuildSimple("Spear", Converted + "/Spear.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.68f), null);
+        var knife = BuildSimple("Knife", Converted + "/Knife.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.18f), Quaternion.LookRotation(new Vector3(0f, 0.8f, 0.6f), Vector3.right), 180f);
+        var spear = BuildSimple("Spear", Converted + "/Spear.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.68f), Quaternion.LookRotation(new Vector3(0f, 0.8f, 0.6f), Vector3.right), 0f);
         var gun = BuildSpeargun();
 
         AddHolder(knife, spear, gun);
@@ -82,7 +83,7 @@ public static class WeaponSetup
     }
 
     // ---------- knife and spear (converted .obj files) ----------
-    static GameObject BuildSimple(string name, string objPath, Vector3 gripR, Vector3 muzzle, object unused)
+    static GameObject BuildSimple(string name, string objPath, Vector3 gripR, Vector3 muzzle, Quaternion gripRot, float roll)
     {
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(objPath);
         if (model == null) { Debug.LogError("WeaponSetup: " + objPath + " not found (is it imported yet?)."); return null; }
@@ -91,6 +92,7 @@ public static class WeaponSetup
         var inst = (GameObject)PrefabUtility.InstantiatePrefab(model);
         inst.name = "Model";
         inst.transform.SetParent(root.transform, false);
+        inst.transform.localRotation = Quaternion.Euler(0f, 0f, roll);   // roll round its length (knife: edge down)
         PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
 
         foreach (var r in inst.GetComponentsInChildren<Renderer>())
@@ -108,7 +110,11 @@ public static class WeaponSetup
         }
         foreach (var c in inst.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
 
-        AddPoint(root.transform, "GripR", gripR);
+        var grip = AddPoint(root.transform, "GripR", gripR);
+        grip.localRotation = gripRot;
+        // The handle runs along the weapon: the hand may turn around this line to keep the wrist straight.
+        var handle = AddPoint(grip, "Handle", Vector3.zero);
+        handle.rotation = root.transform.rotation;
         AddPoint(root.transform, "Muzzle", muzzle);
         string path = PrefabDir + "/" + name + ".prefab";
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -135,6 +141,15 @@ public static class WeaponSetup
         return list;
     }
 
+    static Vector3 Center(Renderer r)
+    {
+        var v = WorldVerts(r);
+        if (v.Count == 0) return r.transform.position;
+        Vector3 lo = v[0], hi = v[0];
+        foreach (var p in v) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+        return (lo + hi) * 0.5f;
+    }
+
     static GameObject BuildSpeargun()
     {
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(GunFbx);
@@ -157,12 +172,12 @@ public static class WeaponSetup
         if (arrow == null || trigger == null || body.Count == 0) { Object.DestroyImmediate(inst); Debug.LogError("WeaponSetup: could not find the arrow / trigger / body parts."); return null; }
 
         // Which way is the muzzle? The arrow sticks out past the front, the trigger is near the rear.
-        Vector3 trigC = trigger.bounds.center;
+        Vector3 trigC = Center(trigger);
         var av = WorldVerts(arrow);
         Vector3 far = av[0], near = av[0]; float fd = -1f, nd = float.MaxValue;
         foreach (var v in av) { float d = (v - trigC).sqrMagnitude; if (d > fd) { fd = d; far = v; } if (d < nd) { nd = d; near = v; } }
         Vector3 axis = (far - near).normalized;
-        Vector3 arrowC = arrow.bounds.center;
+        Vector3 arrowC = Center(arrow);
         Vector3 down = trigC - arrowC; down -= axis * Vector3.Dot(down, axis);
         down = down.sqrMagnitude > 1e-10f ? down.normalized : Vector3.down;
 
@@ -188,18 +203,20 @@ public static class WeaponSetup
         // Measure in the new frame.
         Vector3 arrowTip = Vector3.zero; float bestZ = float.MinValue;
         foreach (var v in WorldVerts(arrow)) if (v.z > bestZ) { bestZ = v.z; arrowTip = v; }
-        trigC = trigger.bounds.center;
+        trigC = Center(trigger);
         float bz0 = float.MaxValue, bz1 = float.MinValue, lowest = float.MaxValue;
         foreach (var r in body) foreach (var v in WorldVerts(r)) { bz0 = Mathf.Min(bz0, v.z); bz1 = Mathf.Max(bz1, v.z); lowest = Mathf.Min(lowest, v.y); }
-        Vector3 ac = arrow.bounds.center;
+        Vector3 ac = Center(arrow);
 
         // Right hand: the handle just below the trigger. Left hand: under the barrel, a bit past the middle.
         Vector3 gripR = new Vector3(trigC.x, Mathf.Lerp(trigC.y, lowest, 0.45f), trigC.z - 0.01f);
-        Vector3 gripL = new Vector3(ac.x, Mathf.Lerp(ac.y, lowest, 0.85f), Mathf.Lerp(bz0, bz1, 0.62f));
+        Vector3 gripL = new Vector3(ac.x, Mathf.Lerp(ac.y, lowest, 0.8f), gripR.z + 0.15f);   // 15 cm ahead of the right hand: within reach of the left arm
 
         gun.position -= gripR;                      // the grip is the origin of the prefab
-        AddPoint(root.transform, "GripR", Vector3.zero);
-        AddPoint(root.transform, "GripL", gripL - gripR);
+        // Right hand on the pistol grip: index finger up toward the trigger/barrel, back of the hand to the right.
+        AddPoint(root.transform, "GripR", Vector3.zero).localRotation = Quaternion.LookRotation(new Vector3(0f, 1f, 0.3f), Vector3.right);
+        // Left hand under the barrel: index forward along it, palm up, fingers wrapping round the side.
+        AddPoint(root.transform, "GripL", gripL - gripR).localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(-0.3f, -1f, 0f));
         AddPoint(root.transform, "Muzzle", arrowTip - gripR);
         gun.name = "Model";
 
@@ -239,21 +256,51 @@ public static class WeaponSetup
         if (holder.slots == null) holder.slots = new List<WeaponHolder.Slot>();
         while (holder.slots.Count < 4) holder.slots.Add(new WeaponHolder.Slot());
 
-        Set(holder.slots[0], "Hands", null, Vector3.zero, Vector3.zero, 1f);
-        Set(holder.slots[1], "Knife", knife, new Vector3(0.24f, -0.22f, 0.36f), new Vector3(-25f, -10f, 0f), 1f);
-        Set(holder.slots[2], "Spear", spear, new Vector3(0.22f, -0.22f, 0.4f), new Vector3(-8f, -4f, 0f), 1f);
-        Set(holder.slots[3], "Speargun", gun, new Vector3(0.2f, -0.2f, 0.34f), new Vector3(0f, -2f, 0f), 1f);
+        // Poses (camera space: x right, y up, z forward). Land = on foot / on the boat, Swim = in the water.
+        //  Hands    : nothing in them.
+        //  Knife    : a dive knife held low and relaxed at the side, blade forward; in the water the hand trails along the body.
+        //  Spear    : a hunting pole spear. On land it is carried upright like a walking staff, leaning forward;
+        //             in the water it is held at the balance point, streamlined along the body with the tip leading.
+        //  Speargun : both hands. On land it is carried low with the muzzle pointing down and forward (safe carry);
+        //             in the water it is held out in front, ready.
+        // Poses v3: higher and further forward so the weapon (and the hand on it) is in view, and within arm's reach.
+        // Camera space: x right, y up, z forward (meters). Rotation x: + tip down / - tip up.
+        if (holder.poseVersion < 3)
+        {
+            Pose(holder.slots[0], "Hands", null, V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), 1f, 1f, 0.025f);
+            Pose(holder.slots[1], "Knife", knife, V(0.20f, -0.19f, 0.32f), V(-4, -8, 0), V(0.20f, -0.15f, 0.34f), V(-2, -6, 0), 0.7f, 1.05f, 0.018f);
+            Pose(holder.slots[2], "Spear", spear, V(0.22f, -0.20f, 0.32f), V(-50, 5, 0), V(0.20f, -0.15f, 0.36f), V(-4, -4, 0), 1.2f, 1f, 0.02f);
+            Pose(holder.slots[3], "Speargun", gun, V(0.05f, -0.21f, 0.24f), V(14, -2, 0), V(0.04f, -0.13f, 0.22f), V(0, -1, 0), 0.6f, 1f, 0.025f);
+            holder.poseVersion = 3;
+        }
+        else
+        {
+            // Already set up: only make sure the weapon prefabs are the rebuilt ones. Your own tuning is kept.
+            if (holder.slots.Count > 1) holder.slots[1].prefab = knife;
+            if (holder.slots.Count > 2) holder.slots[2].prefab = spear;
+            if (holder.slots.Count > 3) holder.slots[3].prefab = gun;
+        }
+        holder.ApplyPoseV4();
+
+        // The camera at the diver's eyes (not in front of the face).
+        if (holder.body != null && holder.body.eyeVersion < 2)
+        {
+            Undo.RecordObject(holder.body, "Camera at the eyes");
+            holder.body.eyeOffset = new Vector3(0f, 0.10f, 0.10f);
+            holder.body.eyeVersion = 2;
+            EditorUtility.SetDirty(holder.body);
+        }
 
         EditorUtility.SetDirty(holder);
         EditorSceneManager.MarkSceneDirty(pm.gameObject.scene);
     }
 
-    static void Set(WeaponHolder.Slot s, string name, GameObject prefab, Vector3 pos, Vector3 rot, float scale)
+    static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+    static void Pose(WeaponHolder.Slot s, string name, GameObject prefab, Vector3 pos, Vector3 rot, Vector3 swimPos, Vector3 swimRot, float sway, float curl, float gap)
     {
-        bool firstTime = s.prefab == null && string.IsNullOrEmpty(s.name) == false && s.name == "Hands" && name != "Hands";
         s.name = name; s.prefab = prefab;
-        // Keep your own tuning if the slot was already set up before.
-        if (name == "Hands" || firstTime || s.position == new Vector3(0.22f, -0.22f, 0.4f) && s.rotation == Vector3.zero)
-        { s.position = pos; s.rotation = rot; s.scale = scale; }
+        s.position = pos; s.rotation = rot; s.swimPosition = swimPos; s.swimRotation = swimRot;
+        s.scale = 1f; s.sway = sway; s.gripCurl = curl; s.palmGap = gap;
     }
 }
