@@ -99,7 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Mandarinfish
-  maxHealth: 5
+  maxHealth: 10
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 18

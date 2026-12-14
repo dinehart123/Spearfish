@@ -9,6 +9,9 @@ public class PlayerLook : MonoBehaviour
 
     public float y_sensitivity = 4.25f;
 
+    /// <summary>Extra multiplier on mouse look, set by other systems (e.g. 0.75 while aiming the speargun). Not saved.</summary>
+    [System.NonSerialized] public float sensitivityMultiplier = 1f;
+
     [Header("Free Look (hold Alt)")]
     [Tooltip("While Alt is held your body keeps swimming the way it was going, and you can look this many degrees around from where you were facing when you pressed it. 250 = 125 to the left and 125 to the right.")]
     public float freeLookRange = 250f;
@@ -57,8 +60,8 @@ public class PlayerLook : MonoBehaviour
 
         Vector2 mouseInput = Mouse.current.delta.ReadValue();
 
-        float mouseX = mouseInput.x * sensitivity * x_sensitivity;
-        float mouseY = mouseInput.y * sensitivity * y_sensitivity;
+        float mouseX = mouseInput.x * sensitivity * x_sensitivity * sensitivityMultiplier;
+        float mouseY = mouseInput.y * sensitivity * y_sensitivity * sensitivityMultiplier;
 
         if (IsFreeLooking)
         {

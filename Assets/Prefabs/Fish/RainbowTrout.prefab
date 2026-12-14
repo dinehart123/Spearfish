@@ -99,7 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Rainbow Trout
-  maxHealth: 12
+  maxHealth: 30
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 18

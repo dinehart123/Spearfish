@@ -97,7 +97,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Ocean Sunfish
-  maxHealth: 150
+  maxHealth: 300
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 5

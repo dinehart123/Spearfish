@@ -26,8 +26,8 @@ public static class WeaponSetup
         AssetDatabase.Refresh();
         FixTextureImports();
 
-        var knife = BuildSimple("Knife", Converted + "/Knife.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.18f), Quaternion.LookRotation(new Vector3(0f, 0.8f, 0.6f), Vector3.right), 180f);
-        var spear = BuildSimple("Spear", Converted + "/Spear.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.68f), Quaternion.LookRotation(new Vector3(0f, 0.8f, 0.6f), Vector3.right), 0f);
+        var knife = BuildSimple("Knife", Converted + "/Knife.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.18f), Quaternion.LookRotation(new Vector3(0f, -0.342f, -0.940f), Vector3.right), 180f);   // reverse grip; the handle lies flat in the palm, crossing it at 20 degrees
+        var spear = BuildSimple("Spear", Converted + "/Spear.obj", new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0.68f), Quaternion.LookRotation(new Vector3(-0.766f, 0f, 0.643f), Vector3.up), 0f);   // handle across the palm at 50 degrees (natural wrist)
         var gun = BuildSpeargun();
 
         AddHolder(knife, spear, gun);
@@ -116,6 +116,7 @@ public static class WeaponSetup
         var handle = AddPoint(grip, "Handle", Vector3.zero);
         handle.rotation = root.transform.rotation;
         AddPoint(root.transform, "Muzzle", muzzle);
+        if (name == "Knife") AddPoint(root.transform, "Rear", new Vector3(0f, 0f, -0.045f));   // butt of the handle
         string path = PrefabDir + "/" + name + ".prefab";
         var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
@@ -214,10 +215,19 @@ public static class WeaponSetup
 
         gun.position -= gripR;                      // the grip is the origin of the prefab
         // Right hand on the pistol grip: index finger up toward the trigger/barrel, back of the hand to the right.
-        AddPoint(root.transform, "GripR", Vector3.zero).localRotation = Quaternion.LookRotation(new Vector3(0f, 1f, 0.3f), Vector3.right);
+        // Grips worked out on a model of the diver's arm for the most natural wrist. 'Handle' = the handle's own line,
+        // which the hand may turn around.
+        var gR = AddPoint(root.transform, "GripR", Vector3.zero);
+        gR.localRotation = Quaternion.LookRotation(new Vector3(-0.433f, 0.901f, 0.009f), new Vector3(0f, 0.009f, -0.901f));
+        AddPoint(gR, "Handle", Vector3.zero).rotation = root.transform.rotation * Quaternion.LookRotation(new Vector3(0f, 1f, 0.3f), Vector3.back);
         // Left hand under the barrel: index forward along it, palm up, fingers wrapping round the side.
-        AddPoint(root.transform, "GripL", gripL - gripR).localRotation = Quaternion.LookRotation(Vector3.forward, new Vector3(-0.3f, -1f, 0f));
+        var gL = AddPoint(root.transform, "GripL", gripL - gripR);
+        gL.localRotation = Quaternion.LookRotation(new Vector3(0.663f, -0.383f, 0.643f), new Vector3(0f, 0.643f, 0.383f));
+        AddPoint(gL, "Handle", Vector3.zero).rotation = root.transform.rotation;
         AddPoint(root.transform, "Muzzle", arrowTip - gripR);
+        // Points the body guard keeps out of the chest: the back end of the gun and the bottom of the handle.
+        AddPoint(root.transform, "Rear", new Vector3(0f, 0f, bz0 - gripR.z));
+        AddPoint(root.transform, "HandleBottom", new Vector3(0f, lowest - gripR.y, 0f));
         gun.name = "Model";
 
         // URP materials. The FBX textures are named after the materials (zipkin1_MAT_SpearGun_N_...).
@@ -252,6 +262,8 @@ public static class WeaponSetup
         Undo.RecordObject(holder, "Add weapons");
 
         holder.body = pm.GetComponentInChildren<DiverBody>(true);
+        if (pm.GetComponent<FishBag>() == null) Undo.AddComponent<FishBag>(pm.gameObject);
+        if (pm.GetComponent<WeaponAttacks>() == null) Undo.AddComponent<WeaponAttacks>(pm.gameObject);
         holder.cameraTransform = pm.playerCamera;
         if (holder.slots == null) holder.slots = new List<WeaponHolder.Slot>();
         while (holder.slots.Count < 4) holder.slots.Add(new WeaponHolder.Slot());
@@ -280,7 +292,7 @@ public static class WeaponSetup
             if (holder.slots.Count > 2) holder.slots[2].prefab = spear;
             if (holder.slots.Count > 3) holder.slots[3].prefab = gun;
         }
-        holder.ApplyPoseV4();
+        holder.ApplyPoseV19();
 
         // The camera at the diver's eyes (not in front of the face).
         if (holder.body != null && holder.body.eyeVersion < 2)

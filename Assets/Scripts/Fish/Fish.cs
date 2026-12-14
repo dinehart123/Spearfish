@@ -86,7 +86,10 @@ public class Fish : MonoBehaviour
         if (body != null) bodyBaseRot = body.localRotation;
         renderers = GetComponentsInChildren<Renderer>();
         block = new MaterialPropertyBlock();
-        ShaderSwim = renderers.Length > 0 && renderers[0].sharedMaterial != null && renderers[0].sharedMaterial.HasProperty(SwimId);
+        // Uses one of our fish swim shaders (Fish Swim / Fish Flap / Fish Scull)? Checked by the shader's name: the swim values are
+        // set per fish from code and are no longer listed in the shaders' properties, so HasProperty can't be used.
+        var sm = renderers.Length > 0 ? renderers[0].sharedMaterial : null;
+        ShaderSwim = sm != null && sm.shader != null && sm.shader.name.StartsWith("Spearfish/Fish");
     }
 
     /// <summary>Damage the fish. Returns true if this hit killed it.</summary>

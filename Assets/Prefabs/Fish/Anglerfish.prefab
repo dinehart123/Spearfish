@@ -214,7 +214,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Anglerfish
-  maxHealth: 40
+  maxHealth: 80
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 18

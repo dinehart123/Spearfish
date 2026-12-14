@@ -99,7 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Blue Tang
-  maxHealth: 8
+  maxHealth: 16
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 18

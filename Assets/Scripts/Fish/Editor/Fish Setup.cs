@@ -31,7 +31,7 @@ public static class FishSetup
     [MenuItem("Spearfish/Fish/Build Rainbow Trout Prefab")]
     static void BuildTrout()
     {
-        Build("RainbowTrout", "Rainbow Trout", "Spearfish/Fish Swim", -90f, 12f, bass: true);
+        Build("RainbowTrout", "Rainbow Trout", "Spearfish/Fish Swim", -90f, 15f, bass: true);   // 30 health after the x2
     }
 
     [MenuItem("Spearfish/Fish/Flip Trout Facing")]
@@ -50,6 +50,9 @@ public static class FishSetup
         // The sunfish faces +Z in the model file, which stays +Z after Unity's OBJ import, so no yaw is needed.
         Build("OceanSunfish", "Ocean Sunfish", "Spearfish/Fish Scull", 0f, 150f, bass: false, sunfish: true);
     }
+
+    // Every fish has twice the health listed below (the species' relative toughness stays the same).
+    const float HealthScale = 2f;
 
     static void Build(string file, string displayName, string shaderName, float bodyYaw, float health, bool bass, bool sunfish = false, bool angler = false)
     {
@@ -111,7 +114,7 @@ public static class FishSetup
 
         var fish = root.AddComponent<Fish>();
         fish.speciesName = displayName;
-        fish.maxHealth = health;
+        fish.maxHealth = health * HealthScale;
         fish.body = bodyInst.transform;
 
         var sw = root.AddComponent<FishSwimmer>();
@@ -443,7 +446,7 @@ public static class FishSetup
         var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
 
         var fish = root.AddComponent<Fish>();
-        fish.speciesName = d.display; fish.maxHealth = d.health; fish.body = bodyInst.transform;
+        fish.speciesName = d.display; fish.maxHealth = d.health * HealthScale; fish.body = bodyInst.transform;
         var sw = root.AddComponent<FishSwimmer>();
         d.tune?.Invoke(fish, sw);
 

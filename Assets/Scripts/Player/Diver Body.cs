@@ -24,18 +24,41 @@ public class DiverBody : MonoBehaviour
     [Header("Holding a weapon (set by the WeaponHolder)")]
     public Transform rightHandTarget;
     public Transform leftHandTarget;
+    [Tooltip("0..1: how much the hand follows its target instead of its normal swim / walk motion (used by bare-hand attacks).")]
+    [Range(0f, 1f)] public float rightHandWeight = 1f;
+    [Range(0f, 1f)] public float leftHandWeight = 1f;
+    public Transform RightHand => handR;
+    public Transform LeftHand => handL;
     [Tooltip("Where the elbows bend toward while holding something: x outward, y down, z back (relative to where you face).")]
     public Vector3 elbowPole = new Vector3(0.8f, -1f, -0.25f);
     [Tooltip("How far the fingers close around the grip (1 = full grip, 0 = open hand). Set per weapon by the WeaponHolder.")]
     [Range(0f, 1.3f)] public float gripCurl = 1f;
+    [Tooltip("Set per weapon by the WeaponHolder: the held weapon is placed into the right hand after the arm has moved (it always sits in the grip and turns with the wrist).")]
+    public bool fitWeaponToHand;
+    [Tooltip("Hand-led weapons (the knife): the wrist pose on land and in the water, as (forearm roll, wrist bend, wrist tilt) in degrees. Set by the WeaponHolder.")]
+    public Vector3 wristLand, wristSwim;
+    /// <summary>Added to the wrist pose by attacks (forearm roll, bend, tilt). Not saved.</summary>
+    [System.NonSerialized] public Vector3 wristOffset;
+    /// <summary>0..1: how far a hand-fitted weapon turns inside the fist to point along WeaponPivotDirection (the knife stab). Not saved.</summary>
+    [System.NonSerialized] public float weaponPivot;
+    [System.NonSerialized] public Vector3 weaponPivotDirection;
+    [Tooltip("How far (meters) the weapon slides forward in the fist while it is turned to point ahead (keeps the knife's butt inside the hand).")]
+    public float weaponPivotSlide = 0.05f;
     [Tooltip("Distance from the grip's centre line to the middle of the palm, in meters (thicker handle = bigger).")]
     public float palmGap = 0.025f;
     [Tooltip("The arm never bends tighter than this share of its full length (shoulder to wrist). Stops the arm folding into itself.")]
     [Range(0.4f, 0.95f)] public float minArmReach = 0.62f;
+    /// <summary>Set by attacks (e.g. cocking the spear arm) to let the elbow bend further than usual. Not saved.</summary>
+    [System.NonSerialized] public float minReachScale = 1f;
     [Tooltip("The arm never stretches further than this share of its full length: a weapon placed out of reach is brought back to the hand.")]
     [Range(0.6f, 1f)] public float maxArmReach = 0.97f;
-    [Tooltip("How far (degrees) the hand may turn around a handle to keep the wrist straight with the forearm.")]
-    [Range(0f, 180f)] public float maxGripTwist = 120f;
+    [Tooltip("How far (degrees) the hand may turn around a handle while looking for the most natural wrist.")]
+    [Range(0f, 180f)] public float maxGripTwist = 180f;
+    [Tooltip("Held weapons are kept at least this far (meters) in front of the chest, so they never go into the body when you look down.")]
+    public float bodyClearance = 0.04f;
+    [Tooltip("How far (degrees) the collarbone may turn to bring the shoulder forward when a hand reaches past the arm's length (thrusts, punches).")]
+    [Range(0f, 45f)] public float maxShoulderReach = 30f;
+    const float torsoFront = 0.125f;   // chest surface in front of the spine, model meters
 
     [Header("Standing on the ground")]
     [Tooltip("When standing, sizes the body so the feet touch the ground while the eyes stay at the camera (the head is never moved). Turn off to use the model's own size.")]
@@ -46,6 +69,12 @@ public class DiverBody : MonoBehaviour
     public float soleOffset = 0.03f;
 
     [Header("Swim pose")]
+    [Tooltip("Raise the swimming arm strokes so your hands pass through your view. Untick to go back to the old strokes.")]
+    public bool handsInView = true;
+    [Tooltip("How high the swimming arms reach toward your view (0 = the old stroke, 0.35 = level with your eyes, more = above).")]
+    [Range(0f, 1f)] public float handsViewLift = 0.35f;
+    [Tooltip("How far the head tilts back while swimming to look ahead (degrees). Puts the eyes above the shoulders, so the arms and weapons sit below your view.")]
+    [Range(0f, 90f)] public float swimHeadTilt = 65f;
     [Tooltip("-1 = the body just follows your view (the original swim). Above 0, looking down tilts the body back toward upright so your legs hang below you where you can see them kick.")]
     [Range(-1f, 1f)] public float lookDownTilt = -1f;   // -1 = body simply follows your view (original behaviour)
     public float swimBlendTime = 0.3f;
@@ -99,10 +128,15 @@ public class DiverBody : MonoBehaviour
         public Transform[] thumb;              // 3 joints + tip
         public Quaternion[][] rest;
         public Quaternion[] thumbRest;
+        public Quaternion restRel;             // hand relative to forearm in the model's rest pose
+        public Vector3 forearmLocal;           // forearm direction, in forearm-local space
+        public Vector3 fingLocal;              // wrist -> knuckles, in hand-local space
+        public float theta; public bool hasTheta; public Transform lastGrip;   // chosen turn around the handle (smoothed)
     }
     HandRig rigR, rigL;
 
-    Transform root, head;
+    Transform root, head, neck;
+    Vector3 neckLocal;
     Transform clavicleL, clavicleR, upperArmL, upperArmR, lowerArmL, lowerArmR, handL, handR;
     Transform thighL, thighR, calfL, calfR, footL, footR, ballL, ballR;
     Transform[] all; Quaternion[] rest;
@@ -128,6 +162,7 @@ public class DiverBody : MonoBehaviour
         if (an != null) an.enabled = false;   // the pose is done here
 
         head = Find(root, "Head");
+        neck = Find(root, "neck_01");
         clavicleL = Find(root, "clavicle_l"); clavicleR = Find(root, "clavicle_r");
         upperArmL = Find(root, "upperarm_l"); upperArmR = Find(root, "upperarm_r");
         lowerArmL = Find(root, "lowerarm_l"); lowerArmR = Find(root, "lowerarm_r");
@@ -143,7 +178,7 @@ public class DiverBody : MonoBehaviour
             enabled = false; return;
         }
 
-        all = new[] { clavicleL, clavicleR, upperArmL, upperArmR, lowerArmL, lowerArmR, handL, handR, thighL, thighR, calfL, calfR, footL, footR, head };
+        all = new[] { clavicleL, clavicleR, upperArmL, upperArmR, lowerArmL, lowerArmR, handL, handR, thighL, thighR, calfL, calfR, footL, footR, head, neck };
         rest = new Quaternion[all.Length];
         for (int i = 0; i < all.Length; i++) rest[i] = all[i] != null ? all[i].localRotation : Quaternion.identity;
 
@@ -155,6 +190,7 @@ public class DiverBody : MonoBehaviour
         sideL = Mathf.Sign((fix * root.InverseTransformPoint(upperArmL.position)).x);
         if (sideL == 0f) sideL = 1f;
         eyeLocal = fix * root.InverseTransformPoint(head.position) + eyeOffset;
+        neckLocal = neck != null ? fix * root.InverseTransformPoint(neck.position) : eyeLocal;
         rigR = BuildRig(handR, "_r");
         rigL = BuildRig(handL, "_l");
         if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
@@ -208,7 +244,13 @@ public class DiverBody : MonoBehaviour
         float s = root.lossyScale.x;
         if (float.IsNaN(R.x) || float.IsNaN(cameraTransform.position.x)) return;
         curR = R;
-        root.SetPositionAndRotation(cameraTransform.position - R * (eyeLocal * s), R * fix);
+        // Swimming: the head tilts back (as a diver does to look ahead), so the eyes sit above the shoulders, not below them.
+        Vector3 eyeUse = eyeLocal;
+        if (sb > 0f && neck != null && swimHeadTilt != 0f)
+            eyeUse = Vector3.Lerp(eyeLocal, neckLocal + Quaternion.AngleAxis(-swimHeadTilt, Vector3.right) * (eyeLocal - neckLocal), sb);
+        root.SetPositionAndRotation(cameraTransform.position - R * (eyeUse * s), R * fix);
+        if (sb > 0f && neck != null && swimHeadTilt != 0f)
+            neck.rotation = Quaternion.AngleAxis(-swimHeadTilt * sb, R * Vector3.right) * neck.rotation;
 
         float amp = Mathf.Lerp(0.25f, 1f, speed01) * sb;
         float sinK = Mathf.Sin(kickPhase), sinKl = Mathf.Sin(kickPhase + Mathf.PI);
@@ -256,9 +298,11 @@ public class DiverBody : MonoBehaviour
         }
 
         // Holding a weapon: the arm reaches for the grip (two-bone reach; the elbow bends outward and down).
+        ReachWithShoulder(clavicleR, upperArmR, lowerArmR, handR, rigR, rightHandTarget, rightHandTarget != null ? rightHandWeight : 0f);
+        ReachWithShoulder(clavicleL, upperArmL, lowerArmL, handL, rigL, leftHandTarget, leftHandTarget != null ? leftHandWeight : 0f);
         FitWeaponToArms();
-        if (rightHandTarget != null) HoldGrip(upperArmR, lowerArmR, handR, rigR, rightHandTarget, 1f, yaw);
-        if (leftHandTarget != null) HoldGrip(upperArmL, lowerArmL, handL, rigL, leftHandTarget, -1f, yaw);
+        if (rightHandTarget != null) BlendedHold(upperArmR, lowerArmR, handR, rigR, rightHandTarget, 1f, yaw, rightHandWeight);
+        if (leftHandTarget != null) BlendedHold(upperArmL, lowerArmL, handL, rigL, leftHandTarget, -1f, yaw, leftHandWeight);
 
         if (hideHead && head != null) head.localScale = Vector3.zero;
         if (logReport && !reported && Time.frameCount > 5) Report();
@@ -328,7 +372,10 @@ public class DiverBody : MonoBehaviour
     // 'a' scales the sweep (smaller when floating, full at speed).
     void StrokeAngles(float phase, float a, out float angle, out float flex, out float splay)
     {
-        const float reach = 25f, back = 140f, mid = 82.5f;
+        // With 'Hands In View' the reach ends level with your eyes (instead of 25 degrees below), so each hand passes through your view.
+        float reach = handsInView ? 25f - 85f * handsViewLift : 25f;
+        const float back = 140f;
+        float mid = (reach + back) * 0.5f;
         float t = phase / 6.2832f; t -= Mathf.Floor(t);
         float rs = Mathf.Clamp(recoverShare, 0.4f, 0.85f);
         if (t < rs)
@@ -416,6 +463,12 @@ public class DiverBody : MonoBehaviour
         Vector3 palm = Vector3.Cross(fing, across).normalized;
         if (Vector3.Dot(hand.InverseTransformDirection(thumbTip.position - hand.position), palm) < 0f) palm = -palm;   // the thumb sits on the palm side
         r.basisInv = Quaternion.Inverse(Quaternion.LookRotation(across, -palm));
+        r.fingLocal = fing;
+        if (hand.parent != null)
+        {
+            r.restRel = Quaternion.Inverse(hand.parent.rotation) * hand.rotation;
+            r.forearmLocal = hand.parent.InverseTransformDirection(hand.position - hand.parent.position).normalized;
+        }
         // Middle of the palm, in hand-local directions, in meters of the model at its natural size (scale-proof).
         Vector3 p = Vector3.Lerp(hand.position, middle.position, 0.8f);
         float arm = hand.parent != null && hand.parent.parent != null
@@ -456,27 +509,123 @@ public class DiverBody : MonoBehaviour
         Vector3 d = w - upper.position;
         float dist = d.magnitude;
         if (dist < 1e-5f || len < 1e-5f) return Vector3.zero;
-        float lo = len * minArmReach, hi = len * maxArmReach;
+        float lo = len * minArmReach * Mathf.Clamp(minReachScale, 0.3f, 1f), hi = len * maxArmReach;
         if (dist < lo) return d / dist * (lo - dist);       // too close: push out
         if (dist > hi) return d / dist * (hi - dist);       // out of reach: pull in
         return Vector3.zero;
     }
 
     // Moves the held weapon (both hands together) until every hand on it can reach its grip comfortably.
+    // The object held in front of the camera that a grip belongs to (a weapon, or a bare-hand attack target).
+    static Transform HeldRoot(Transform grip)
+    {
+        if (grip == null) return null;
+        Transform w = grip;
+        while (w.parent != null && w.parent.name != "WeaponMount") w = w.parent;
+        return w.parent != null ? w : null;   // not held in front of the camera: never move anything else
+    }
+
+    readonly System.Collections.Generic.Dictionary<Transform, Transform[]> probeCache = new System.Collections.Generic.Dictionary<Transform, Transform[]>();
+    Transform[] ProbesOf(Transform root)
+    {
+        if (probeCache.TryGetValue(root, out var p) && p != null) return p;
+        if (probeCache.Count > 16) probeCache.Clear();
+        var list = new System.Collections.Generic.List<Transform>();
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == "GripR" || t.name == "GripL" || t.name == "Rear" || t.name == "HandleBottom") list.Add(t);
+        p = list.ToArray(); probeCache[root] = p; return p;
+    }
+
+    // Moves what the hands hold until every hand on it can reach its grip comfortably and nothing is inside the chest.
+    // A two-handed weapon moves as one; two separate targets (a two-handed grab) are fitted each on their own.
     void FitWeaponToArms()
     {
-        Transform any = rightHandTarget != null ? rightHandTarget : leftHandTarget;
-        if (any == null) return;
-        Transform weapon = any;
-        while (weapon.parent != null && weapon.parent.name != "WeaponMount") weapon = weapon.parent;
+        Transform rootR = HeldRoot(rightHandTarget), rootL = HeldRoot(leftHandTarget);
+        if (rootR != null && rootR == rootL) { FitOne(rootR, true, true); return; }
+        if (rootR != null) FitOne(rootR, true, false);
+        if (rootL != null) FitOne(rootL, false, true);
+    }
+
+    void FitOne(Transform weapon, bool useR, bool useL)
+    {
+        var pr = ProbesOf(weapon);
         for (int it = 0; it < 4; it++)
         {
-            Vector3 r = rightHandTarget != null ? ReachCorrection(upperArmR, lowerArmR, handR, rigR, rightHandTarget) : Vector3.zero;
-            Vector3 l = leftHandTarget != null ? ReachCorrection(upperArmL, lowerArmL, handL, rigL, leftHandTarget) : Vector3.zero;
-            Vector3 move = (rightHandTarget != null && leftHandTarget != null) ? (r + l) * 0.5f : r + l;
+            weapon.position += TorsoPush(pr);
+            Vector3 r = useR ? ReachCorrection(upperArmR, lowerArmR, handR, rigR, rightHandTarget) : Vector3.zero;
+            Vector3 l = useL ? ReachCorrection(upperArmL, lowerArmL, handL, rigL, leftHandTarget) : Vector3.zero;
+            Vector3 move = (useR && useL) ? (r + l) * 0.5f : r + l;
             if (move.sqrMagnitude < 1e-8f || float.IsNaN(move.x + move.y + move.z)) break;
             weapon.position += move;
         }
+        weapon.position += TorsoPush(pr);   // the body always wins: never inside the chest
+    }
+
+    // Reaching further than the arm alone allows: the shoulder comes forward (the collarbone turns toward the target),
+    // as it does in a real thrust or punch.
+    void ReachWithShoulder(Transform clavicle, Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip, float weight)
+    {
+        if (clavicle == null || upper == null || grip == null || weight <= 0f || maxShoulderReach <= 0f) return;
+        Vector3 w = WristFor(upper, lower, hand, rig, grip, out float len);
+        float excess = (w - upper.position).magnitude - len * maxArmReach;
+        if (excess <= 0f) return;
+        Vector3 cl = upper.position - clavicle.position;
+        float clLen = cl.magnitude;
+        Vector3 toT = w - clavicle.position;
+        Vector3 axis = Vector3.Cross(cl, toT);
+        if (clLen < 1e-4f || axis.sqrMagnitude < 1e-10f) return;
+        float ang = Mathf.Min(maxShoulderReach, Mathf.Asin(Mathf.Clamp01(excess / clLen)) * Mathf.Rad2Deg) * Mathf.Clamp01(weight);
+        clavicle.rotation = Quaternion.AngleAxis(ang, axis.normalized) * clavicle.rotation;
+    }
+
+    Vector3 TorsoPush(Transform[] probes)
+    {
+        if (root == null || probes == null || probes.Length == 0) return Vector3.zero;
+        float s = root.lossyScale.x;
+        if (s < 1e-5f) return Vector3.zero;
+        float need = 0f;
+        foreach (var p in probes)
+        {
+            if (p == null) continue;
+            Vector3 b = fix * root.InverseTransformPoint(p.position);    // body space, model meters
+            bool isGrip = p.name.StartsWith("Grip");
+            float front = torsoFront + bodyClearance + (isGrip ? 0.04f : 0f);   // a hand on a grip is thick too
+            if (b.y > 0.88f && b.y < 1.56f && Mathf.Abs(b.x) < 0.24f && b.z > -0.2f && b.z < front)
+                need = Mathf.Max(need, front - b.z);
+        }
+        return need > 0f ? (curR * Vector3.forward) * (need * s) : Vector3.zero;
+    }
+
+    // Holds the grip, blended with whatever pose the arm had before (weight 1 = fully on the grip).
+    readonly System.Collections.Generic.List<Transform> blendBones = new System.Collections.Generic.List<Transform>();
+    readonly System.Collections.Generic.List<Quaternion> blendRots = new System.Collections.Generic.List<Quaternion>();
+    void BlendedHold(Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip, float side, float yaw, float weight)
+    {
+        if (weight <= 0.001f) return;
+        if (weight >= 0.999f) { NeutralArm(upper, lower, hand); HoldGrip(upper, lower, hand, rig, grip, side, yaw); return; }
+        blendBones.Clear(); blendRots.Clear();
+        void Add(Transform t) { if (t != null) { blendBones.Add(t); blendRots.Add(t.localRotation); } }
+        Add(upper); Add(lower); Add(hand);
+        if (rig != null && rig.ok)
+        {
+            foreach (var ch in rig.chains) for (int j = 0; j < 3; j++) Add(ch[j]);
+            for (int j = 0; j < 3; j++) Add(rig.thumb[j]);
+        }
+        NeutralArm(upper, lower, hand);
+        HoldGrip(upper, lower, hand, rig, grip, side, yaw);
+        for (int i = 0; i < blendBones.Count; i++)
+            blendBones[i].localRotation = Quaternion.Slerp(blendRots[i], blendBones[i].localRotation, weight);
+    }
+
+    // Puts a holding arm in the same relaxed starting pose every frame before it reaches for the grip. Otherwise the
+    // reach starts from the animated swim / walk arm, whose roll changes all the time, and the hand twists with it.
+    void NeutralArm(Transform upper, Transform lower, Transform hand)
+    {
+        for (int i = 0; i < all.Length; i++)
+            if (all[i] == upper || all[i] == lower || all[i] == hand) all[i].localRotation = rest[i];
+        float sd = upper == upperArmL ? sideL : -sideL;
+        LimbWorld(upper, lower, curR * ArmUpperIdle(sd));
+        LimbWorld(lower, hand, curR * ArmLowerIdle(sd));
     }
 
     void HoldGrip(Transform upper, Transform lower, Transform hand, HandRig rig, Transform grip, float side, float yaw)
@@ -491,23 +640,99 @@ public class DiverBody : MonoBehaviour
         Transform handleT = grip.childCount > 0 ? grip.Find("Handle") : null;   // optional: the handle's own direction
         Vector3 axisA = handleT != null ? handleT.forward : grip.forward;
         Vector3 wo0 = grip.up * (palmGap * sc) - (grip.rotation * rig.basisInv) * (rig.palmLocal * sc);   // grip -> wrist
-        Quaternion twist = Quaternion.identity;
-        Vector3 wristTarget = grip.position + wo0;
-        for (int it = 0; it < 2; it++)
+        // Choose how far the hand turns around the handle: the turn that keeps the wrist least bent AND least twisted
+        // against the forearm (a real wrist can't twist much: the forearm does that), close to last frame's choice.
+        if (rig.lastGrip != grip) { rig.hasTheta = false; rig.lastGrip = grip; }   // new weapon: choose afresh
+        float prev = rig.hasTheta ? rig.theta : 0f;
+        ReachArm(upper, lower, hand, grip.position + Quaternion.AngleAxis(prev, axisA) * wo0, side, yaw);
+        Vector3 elbow = lower.position; Quaternion lowerRot = lower.rotation;
+        float lim = Mathf.Clamp(maxGripTwist, 0f, 180f);
+        float best = prev, bestCost = float.MaxValue;
+        for (int pass = 0; pass < 2; pass++)
         {
-            ReachArm(upper, lower, hand, wristTarget, side, yaw);
-            Vector3 toElbow = Vector3.ProjectOnPlane(lower.position - grip.position, axisA);
-            Vector3 wo = Vector3.ProjectOnPlane(wo0, axisA);
-            if (toElbow.sqrMagnitude < 1e-8f || wo.sqrMagnitude < 1e-8f) break;
-            float ang = Mathf.Clamp(Vector3.SignedAngle(wo, toElbow, axisA), -maxGripTwist, maxGripTwist);
-            twist = Quaternion.AngleAxis(ang, axisA);
-            wristTarget = grip.position + twist * wo0;
+            // First frame with this grip: look all the way round. After that only near the current turn, so the hand
+            // never flips to another solution while you move.
+            float from, to, step;
+            if (pass == 0) { if (rig.hasTheta) { from = prev - 40f; to = prev + 40f; step = 5f; } else { from = -lim; to = lim; step = 10f; } }
+            else { from = best - 6f; to = best + 6f; step = 1.5f; }
+            for (float th0 = from; th0 <= to + 0.01f; th0 += step)
+            {
+                float t = lim >= 179.9f ? Mathf.DeltaAngle(0f, th0) : Mathf.Clamp(th0, -lim, lim);
+                float cost = GripCost(rig, grip, axisA, wo0, t, elbow, lowerRot) + 0.02f * Mathf.DeltaAngle(t, prev) * Mathf.DeltaAngle(t, prev);
+                if (cost < bestCost) { bestCost = cost; best = t; }
+            }
+        }
+        rig.theta = rig.hasTheta ? Mathf.MoveTowardsAngle(prev, best, 200f * Time.deltaTime) : best;
+        rig.hasTheta = true;
+        Quaternion twist = Quaternion.AngleAxis(rig.theta, axisA);
+        Vector3 wristTarget = grip.position + twist * wo0;
+
+        // The chosen turn moves the wrist a little: check the reach again, and move the held object (not the hand)
+        // so the hand really closes on the handle instead of stopping short of it.
+        bool firstHand = upper == upperArmR || rightHandTarget == null || HeldRoot(rightHandTarget) != HeldRoot(grip);
+        Transform heldRoot = firstHand ? HeldRoot(grip) : null;
+        if (heldRoot != null)
+        {
+            Vector3 dd = wristTarget - upper.position;
+            float dist = dd.magnitude, hi = armNow * maxArmReach, lo = armNow * minArmReach * Mathf.Clamp(minReachScale, 0.3f, 1f);
+            Vector3 shift = Vector3.zero;
+            if (dist > hi && dist > 1e-5f) shift = -dd / dist * (dist - hi);
+            else if (dist < lo && dist > 1e-5f) shift = dd / dist * (lo - dist);
+            if (shift != Vector3.zero) { heldRoot.position += shift; wristTarget += shift; }
         }
         ReachArm(upper, lower, hand, wristTarget, side, yaw);
         Quaternion gripRot = twist * grip.rotation;
         Quaternion want = gripRot * rig.basisInv;
+        if (fitWeaponToHand && upper == upperArmR)
+        {
+            // Hand-led (the knife): the hand stays in line with the forearm. The forearm rolls (as a real forearm turns
+            // the hand over) and the wrist bends / tilts a little; the weapon then follows the hand.
+            Vector3 wp = Vector3.Lerp(wristLand, wristSwim, SwimAmount) + wristOffset;
+            Vector3 fa = hand.position - lower.position;
+            if (fa.sqrMagnitude > 1e-8f) lower.rotation = Quaternion.AngleAxis(wp.x, fa.normalized) * lower.rotation;
+            Quaternion hn = lower.rotation * rig.restRel;
+            Quaternion b0 = Quaternion.Inverse(rig.basisInv);
+            Vector3 acrossW = hn * (b0 * Vector3.forward), backW = hn * (b0 * Vector3.up);
+            want = Quaternion.AngleAxis(wp.z, backW) * Quaternion.AngleAxis(wp.y, acrossW) * hn;
+            gripRot = want * b0;
+        }
         if (float.IsNaN(want.x + want.y + want.z + want.w)) return;
         hand.rotation = want;
+
+        Vector3 thumbShift = Vector3.zero;   // the grip point moved away from the palm (knife slid forward in the fist)
+        // Weapon fitted to the hand (the knife): put it exactly where the hand really ended up, so it always sits in the
+        // grip and turns with the wrist, even when the arm could not match the animation exactly.
+        if (fitWeaponToHand && upper == upperArmR && (leftHandTarget == null || HeldRoot(leftHandTarget) != HeldRoot(grip)))
+        {
+            Transform w = HeldRoot(grip);
+            if (w != null)
+            {
+                Vector3 palmPos = hand.position + want * (rig.palmLocal * sc);
+                Vector3 gripPos = palmPos - (gripRot * Vector3.up) * (palmGap * sc);
+                w.rotation = (gripRot * Quaternion.Inverse(grip.rotation)) * w.rotation;
+                w.position += gripPos - grip.position;
+                gripRot = grip.rotation;   // now identical to where the hand holds it
+
+                // Stab: the weapon turns inside the fist (around the grip) so its point leads straight ahead.
+                if (weaponPivot > 0.001f && weaponPivotDirection.sqrMagnitude > 1e-6f)
+                {
+                    Vector3 blade = w.rotation * Vector3.forward;
+                    Quaternion turn = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(blade, weaponPivotDirection.normalized), Mathf.Clamp01(weaponPivot));
+                    Vector3 pivot = grip.position;
+                    w.rotation = turn * w.rotation;
+                    w.position = pivot + turn * (w.position - pivot);
+                    // Slide it forward along itself so the butt ends up inside the fist instead of poking out behind it...
+                    Vector3 slideVec = (w.rotation * Vector3.forward) * (weaponPivotSlide * Mathf.Clamp01(weaponPivot) * (lower.position - upper.position).magnitude / 0.243f);
+                    w.position += slideVec;
+                    thumbShift = slideVec;
+                    // ...and the hand goes forward with it, so hand and knife move as one.
+                    Vector3 before = hand.position;
+                    ReachArm(upper, lower, hand, hand.position + slideVec, side, yaw);
+                    hand.rotation = want;
+                    w.position += hand.position - before;
+                }
+            }
+        }
         Vector3 gUp = gripRot * Vector3.up, gRight = gripRot * Vector3.right, gFwd = gripRot * Vector3.forward;
 
         // Close the fingers toward the palm (around the handle), then the thumb over them.
@@ -529,7 +754,7 @@ public class DiverBody : MonoBehaviour
         var th = rig.thumb;
         if (c > 0.05f && th[0] != null && th[1] != null && th[2] != null && th[3] != null && rig.chains[0][0] != null)
         {
-            Vector3 o = grip.position, gx = gRight, gy = gUp, gz = gFwd;
+            Vector3 o = grip.position - thumbShift, gx = gRight, gy = gUp, gz = gFwd;
             float sx = Mathf.Sign(Vector3.Dot(th[0].position - o, gx)); if (sx == 0f) sx = 1f;   // which side the thumb is on
             float zi = Vector3.Dot(rig.chains[0][0].position - o, gz);
             float k = Mathf.Clamp01(c);
@@ -543,6 +768,22 @@ public class DiverBody : MonoBehaviour
                 th[j].rotation = Quaternion.Slerp(Quaternion.identity, full, k) * th[j].rotation;
             }
         }
+    }
+
+    // How unnatural the wrist is for one turn of the hand around the handle: bend squared plus twist squared (degrees).
+    float GripCost(HandRig rig, Transform grip, Vector3 axisA, Vector3 wo0, float theta, Vector3 elbow, Quaternion lowerRot)
+    {
+        Quaternion q = Quaternion.AngleAxis(theta, axisA);
+        Vector3 wrist = grip.position + q * wo0;
+        Quaternion handRot = q * grip.rotation * rig.basisInv;
+        Vector3 forearm = wrist - elbow;
+        if (forearm.sqrMagnitude < 1e-8f) return 0f;
+        float bend = Vector3.Angle(forearm, handRot * rig.fingLocal);
+        Quaternion lr = Quaternion.FromToRotation(lowerRot * rig.forearmLocal, forearm) * lowerRot;   // forearm re-aimed at this wrist
+        Quaternion d = Quaternion.Inverse(lr) * handRot * Quaternion.Inverse(rig.restRel);
+        float tw = 2f * Mathf.Atan2(Vector3.Dot(new Vector3(d.x, d.y, d.z), rig.forearmLocal), d.w) * Mathf.Rad2Deg;
+        tw = Mathf.DeltaAngle(0f, tw);
+        return bend * bend + tw * tw;
     }
 
     // Two-bone reach: the upper arm and forearm are turned so the wrist ends on the target (as far as the arm can reach).
@@ -570,7 +811,18 @@ public class DiverBody : MonoBehaviour
     void OnValidate()
     {
         // Version 2: the camera sits at the eyes (measured from the eye mesh) instead of 10 cm in front of the face.
-        if (eyeVersion < 2) { eyeOffset = new Vector3(0f, 0.10f, 0.10f); eyeVersion = 2; }
+        if (eyeVersion < 2)
+        {
+            eyeOffset = new Vector3(0f, 0.10f, 0.10f); eyeVersion = 2;
+            // Mark it changed so the scene (or the prefab) actually saves it.
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this == null || Application.isPlaying) return;
+                if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(this)) UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+                UnityEditor.EditorUtility.SetDirty(this);
+                if (gameObject.scene.IsValid()) UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+            };
+        }
     }
 #endif
 

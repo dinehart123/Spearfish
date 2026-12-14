@@ -99,7 +99,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Fish
   speciesName: Piranha
-  maxHealth: 10
+  maxHealth: 20
   survivesGrab: 1
   struggleAngle: 35
   struggleSpeed: 18
