@@ -684,12 +684,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.90395385, y: -0.4152998}
+    - offset: {x: 0.9050736, y: -0.8490843}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.5198397, y: -0.0122869015}
+    - offset: {x: -0.52363527, y: -0.61957544}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -1165,12 +1165,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.8780027, y: 0.5521667}
+    - offset: {x: -0.36600247, y: 0.5551981}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.21032709, y: 0.09583293}
+    - offset: {x: -0.76057374, y: 0.6498191}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -1259,12 +1259,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.39137143}
+  - offset: {x: 0.1, y: -0.4096719}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.66868114}
+  - offset: {x: 0.22, y: -0.70162225}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -1324,12 +1324,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.42608163, y: -0.73364097}
+  - offset: {x: -0.4419211, y: -0.7637353}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.013442592, y: -0.60552806}
+  - offset: {x: -0.049384844, y: -0.61151785}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -2798,6 +2798,7 @@ GameObject:
   - component: {fileID: 1362622648}
   - component: {fileID: 1362622647}
   - component: {fileID: 1362622649}
+  - component: {fileID: 1362622650}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -2914,6 +2915,39 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &1362622650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1362622646}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efdd7d649f98f48e2bbdde20472b66da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayNightCycle
+  timeOfDay: 8
+  dayLengthMinutes: 12
+  paused: 0
+  sunAzimuth: 330
+  moonAzimuthOffset: 25
+  sunIntensity: 1
+  sunColor: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  sunsetColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  moonIntensity: 0.5
+  moonColor: {r: 0.62, g: 0.72, b: 1, a: 1}
+  moonShadowStrength: 0.6
+  daySky: {r: 0.6, g: 0.68, b: 0.78, a: 1}
+  dayHorizon: {r: 0.42, g: 0.47, b: 0.52, a: 1}
+  dayGround: {r: 0.22, g: 0.22, b: 0.2, a: 1}
+  nightSky: {r: 0.1, g: 0.13, b: 0.22, a: 1}
+  nightHorizon: {r: 0.07, g: 0.09, b: 0.15, a: 1}
+  nightGround: {r: 0.04, g: 0.045, b: 0.06, a: 1}
+  underwaterNightBrightness: 0.55
+  nightSkyExposure: 0.08
+  nightSkyTint: {r: 0.15, g: 0.22, b: 0.45, a: 1}
+  reflectionUpdateInterval: 2
 --- !u!1 &1419512996
 GameObject:
   m_ObjectHideFlags: 0
@@ -2966,12 +3000,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.7167717, y: -0.84635866}
+  - offset: {x: -0.72785395, y: -0.86933225}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.78320545, y: -0.7194463}
+  - offset: {x: -0.81319493, y: -0.7242074}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -3871,12 +3905,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.96931857}
+    - offset: {x: -0.961154, y: -0.091321014}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.11896666}
+    - offset: {x: -0.40515426, y: -0.3385707}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}

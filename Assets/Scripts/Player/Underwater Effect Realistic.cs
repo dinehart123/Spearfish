@@ -71,6 +71,7 @@ public class UnderwaterEffectRealistic : MonoBehaviour
     Skybox cameraSkybox;
     Material skyMaterial;
     float blend;
+    float waterLight = 1f; // 1 by day, lower at night (from DayNightCycle)
     bool skyActive;
 
     // Saved so everything can be put back exactly
@@ -136,6 +137,21 @@ public class UnderwaterEffectRealistic : MonoBehaviour
 
         Color horizon = Color.Lerp(shallowColor, deepColor, colorT);
 
+        // With a day/night cycle, the light above water changes every frame: fade from it and return to it,
+        // and make the water darker (not black) at night.
+        var dayNight = DayNightCycle.Instance;
+        if (dayNight != null)
+        {
+            origSunIntensity = dayNight.SurfaceLightIntensity;
+            origSunColor = dayNight.SurfaceLightColor;
+            origAmbientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            origAmbientLight = dayNight.SurfaceAmbientSky;
+            waterLight = dayNight.UnderwaterBrightness;
+        }
+        else waterLight = 1f;
+        horizon *= waterLight;
+        horizon.a = 1f;
+
         if (blend > 0.01f)
         {
             ApplyFog(horizon, Mathf.Lerp(shallowVisibility, deepVisibility, visT));
@@ -200,7 +216,7 @@ public class UnderwaterEffectRealistic : MonoBehaviour
         if (skyMaterial != null)
         {
             skyMaterial.SetColor("_HorizonColor", horizon);
-            skyMaterial.SetColor("_TopColor", Brighten(horizon, lookingUpBrightness, shallowColor));
+            skyMaterial.SetColor("_TopColor", Brighten(horizon, lookingUpBrightness, shallowColor * waterLight));
             skyMaterial.SetColor("_BottomColor", horizon * lookingDownBrightness);
             skyMaterial.SetFloat("_Softness", gradientSoftness);
         }
