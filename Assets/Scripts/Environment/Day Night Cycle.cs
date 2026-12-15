@@ -13,6 +13,9 @@ using UnityEngine.Rendering;
 /// Night is darker but stays playable: moonlight, a floor of blue ambient light, and underwater water that gets
 /// dimmer rather than black. Tune the "Moon" and "Underwater" settings if nights are too dark or too bright.
 ///
+/// Day Percent / Night Percent set how much of the day is full daylight and full night (the rest is dusk and dawn).
+/// Underwater Night Visibility sets how far you can see underwater at the peak of the night.
+///
 /// To test: in Play mode, drag Time Of Day, or use the component's ⋮ menu (Jump To Noon / Sunset / Midnight / Sunrise).
 /// Other scripts can read DayNightCycle.Instance.IsNight (for night-only fish, predators and so on).
 /// </summary>
@@ -23,10 +26,14 @@ public class DayNightCycle : MonoBehaviour
     public static DayNightCycle Instance { get; private set; }
 
     [Header("Time")]
-    [Tooltip("Hour of the day, 0 to 24. 6 = sunrise, 12 = noon, 18 = sunset, 0 = midnight.")]
+    [Tooltip("Hour of the day, 0 to 24. 12 = noon, 0 = midnight. Sunrise and sunset fall at about 5:15 and 18:45 with the default Day / Night Percent.")]
     [Range(0f, 24f)] public float timeOfDay = 8f;
     [Tooltip("Real minutes for one full day and night")]
     public float dayLengthMinutes = 12f;
+    [Tooltip("Share of the day (percent) that is full daylight. The rest of the day is dusk, dawn and night.")]
+    [Range(10f, 80f)] public float dayPercent = 46f;
+    [Tooltip("Share of the day (percent) that is full night. Whatever is left over (100 - Day - Night) is split between dusk and dawn.")]
+    [Range(10f, 80f)] public float nightPercent = 36f;
     [Tooltip("Stop the clock (the current time of day is kept)")]
     public bool paused = false;
     [Tooltip("Compass direction (degrees) the sun travels along. Taken from the light's rotation when the component is added.")]
@@ -70,6 +77,8 @@ public class DayNightCycle : MonoBehaviour
     [Header("Underwater")]
     [Tooltip("How bright the water is at night compared to the day. UnderwaterEffectRealistic multiplies its water colors by this. Too low and night dives become unplayable.")]
     [Range(0.05f, 1f)] public float underwaterNightBrightness = 0.55f;
+    [Tooltip("How far you can see underwater at the darkest part of the night, compared to the day (0.4 = 40%). It fades in and out through dusk and dawn. UnderwaterEffectRealistic multiplies its visibility by this.")]
+    [Range(0.1f, 1f)] public float underwaterNightVisibility = 0.4f;
 
     [Header("Sky")]
     [Tooltip("Brightness of the sky at night (the daytime value comes from the skybox material)")]
@@ -84,6 +93,8 @@ public class DayNightCycle : MonoBehaviour
     public float DaylightAmount { get; private set; } = 1f;
     /// <summary>Multiplier for underwater colors: 1 by day, underwaterNightBrightness at night.</summary>
     public float UnderwaterBrightness => Mathf.Lerp(underwaterNightBrightness, 1f, DaylightAmount);
+    /// <summary>Multiplier for underwater visibility distance: 1 by day, underwaterNightVisibility at the peak of the night.</summary>
+    public float UnderwaterVisibility => Mathf.Lerp(underwaterNightVisibility, 1f, DaylightAmount);
 
     // What this script set above water this frame. Underwater effects fade from these and return to them.
     public float SurfaceLightIntensity { get; private set; }
@@ -178,7 +189,7 @@ public class DayNightCycle : MonoBehaviour
     void Apply()
     {
         // 6:00 -> 0 degrees (horizon), 12:00 -> 90 (overhead), 18:00 -> 180, 0:00 -> -90 (below the ground).
-        float elevation = timeOfDay / 24f * 360f - 90f;
+        float elevation = ClockToSunHour(timeOfDay) / 24f * 360f - 90f;
         float h = Mathf.Sin(elevation * Mathf.Deg2Rad);              // sun height: 1 overhead, 0 on the horizon, -1 below
         float twilightEnd = -Mathf.Sin(twilightDepth * Mathf.Deg2Rad); // sun height where twilight is over
 
@@ -261,10 +272,64 @@ public class DayNightCycle : MonoBehaviour
         }
     }
 
+    // The sun moves at an even pace on its own clock ("sun hour"). The game clock (timeOfDay) is stretched against it so that
+    // full daylight takes Day Percent of the day and full night takes Night Percent. With dayPercent and nightPercent at the
+    // natural values this is a straight line (the old behaviour).
+    //   game clock anchors: night ends / day starts / day ends / night starts
+    //   sun-hour anchors:   same four moments on the sun's even clock
+    void ClockAnchors(float[] game, float[] sun)
+    {
+        float dayH = Mathf.Clamp(dayPercent, 5f, 90f) / 100f * 24f;
+        float nightH = Mathf.Clamp(nightPercent, 5f, 90f) / 100f * 24f;
+        float maxTotal = 24f - 0.5f;                    // always leave a little room for dusk and dawn
+        float total = dayH + nightH;
+        if (total > maxTotal) { dayH *= maxTotal / total; nightH *= maxTotal / total; }
+
+        game[0] = 0f;
+        game[1] = nightH * 0.5f;                        // full night ends
+        game[2] = 12f - dayH * 0.5f;                    // full day starts
+        game[3] = 12f + dayH * 0.5f;                    // full day ends
+        game[4] = 24f - nightH * 0.5f;                  // full night starts
+        game[5] = 24f;
+
+        float nightEnd = (90f - twilightDepth) / 15f;                              // sun height reaches -sin(twilightDepth)
+        float dayStart = (Mathf.Asin(0.3f) * Mathf.Rad2Deg + 90f) / 15f;           // sun height reaches 0.3
+        sun[0] = 0f; sun[1] = nightEnd; sun[2] = dayStart;
+        sun[3] = 24f - dayStart; sun[4] = 24f - nightEnd; sun[5] = 24f;
+    }
+
+    static float MapPiecewise(float x, float[] from, float[] to)
+    {
+        for (int i = 0; i < from.Length - 1; i++)
+        {
+            if (x <= from[i + 1] || i == from.Length - 2)
+            {
+                float span = from[i + 1] - from[i];
+                float t = span > 0.0001f ? Mathf.Clamp01((x - from[i]) / span) : 0f;
+                return Mathf.Lerp(to[i], to[i + 1], t);
+            }
+        }
+        return x;
+    }
+
+    float ClockToSunHour(float clock)
+    {
+        var game = new float[6]; var sun = new float[6];
+        ClockAnchors(game, sun);
+        return MapPiecewise(Mathf.Repeat(clock, 24f), game, sun);
+    }
+
+    float SunHourToClock(float sunHour)
+    {
+        var game = new float[6]; var sun = new float[6];
+        ClockAnchors(game, sun);
+        return MapPiecewise(sunHour, sun, game);
+    }
+
     static float Smooth(float from, float to, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, x));
 
-    [ContextMenu("Jump To Sunrise")] void JumpToSunrise() { timeOfDay = 5.2f; }
+    [ContextMenu("Jump To Sunrise")] void JumpToSunrise() { timeOfDay = SunHourToClock(5.2f); }
     [ContextMenu("Jump To Noon")] void JumpToNoon() { timeOfDay = 12f; }
-    [ContextMenu("Jump To Sunset")] void JumpToSunset() { timeOfDay = 17.6f; }
+    [ContextMenu("Jump To Sunset")] void JumpToSunset() { timeOfDay = SunHourToClock(17.6f); }
     [ContextMenu("Jump To Midnight")] void JumpToMidnight() { timeOfDay = 0f; }
 }

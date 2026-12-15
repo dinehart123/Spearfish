@@ -72,6 +72,7 @@ public class UnderwaterEffectRealistic : MonoBehaviour
     Material skyMaterial;
     float blend;
     float waterLight = 1f; // 1 by day, lower at night (from DayNightCycle)
+    float waterVisibility = 1f; // 1 by day, lower at night (from DayNightCycle)
     bool skyActive;
 
     // Saved so everything can be put back exactly
@@ -147,14 +148,15 @@ public class UnderwaterEffectRealistic : MonoBehaviour
             origAmbientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             origAmbientLight = dayNight.SurfaceAmbientSky;
             waterLight = dayNight.UnderwaterBrightness;
+            waterVisibility = dayNight.UnderwaterVisibility;
         }
-        else waterLight = 1f;
+        else { waterLight = 1f; waterVisibility = 1f; }
         horizon *= waterLight;
         horizon.a = 1f;
 
         if (blend > 0.01f)
         {
-            ApplyFog(horizon, Mathf.Lerp(shallowVisibility, deepVisibility, visT));
+            ApplyFog(horizon, Mathf.Lerp(shallowVisibility, deepVisibility, visT) * waterVisibility);
             if (adjustLighting) ApplyLighting(horizon, depth);
         }
         else
