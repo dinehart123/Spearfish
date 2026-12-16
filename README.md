@@ -42,6 +42,7 @@ The player must decide whether to:
 - Return because inventory weight is becoming dangerous
 - Return because oxygen/health is low
 - Return because the boat is full
+- Return because fish value is degrading
 
 Staying underwater longer offers greater potential rewards but increases the chance of dying.
 
@@ -149,6 +150,7 @@ Equipment can improve stats such as:
 - Temperature resistance
 - Carry capacity
 - Damage
+- Visibility
 
 ### Boat Upgrades
 
