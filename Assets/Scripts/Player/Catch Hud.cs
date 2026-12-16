@@ -52,7 +52,7 @@ public class CatchHud : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null || bag == null) return;
+        if (kb == null || bag == null || GameMenu.IsOpen) return;
         if (kb.tabKey.wasPressedThisFrame) { listOpen = !listOpen; selected = 0; }
         if (!listOpen) return;
 
@@ -74,19 +74,20 @@ public class CatchHud : MonoBehaviour
 
     void OnGUI()
     {
-        if (bag == null) return;
+        if (bag == null || GameMenu.IsOpen) return;
         if (wallet == null) wallet = GetComponent<PlayerWallet>();
 
         // Pop-ups, newest at the bottom, fading out.
         popups.RemoveAll(p => Time.time - p.time > popupTime);
-        for (int i = 0; i < popups.Count; i++)
+        for (int i = 0; GameSettings.ShowCatchPopups && i < popups.Count; i++)
         {
             float age = Time.time - popups[i].time;
             float alpha = Mathf.Clamp01((popupTime - age) / 0.6f);
             Box(popups[i].text, new Vector2(0.5f, 0.16f + i * 0.045f), 0.026f, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, alpha), alpha);
         }
 
-        if (!alwaysShowPanel && bag.Count == 0) return;
+        if (listOpen) DrawList();
+        if (!GameSettings.ShowCatchPanel || (!alwaysShowPanel && bag.Count == 0)) return;
 
         // Corner panel.
         float cap = Mathf.Max(0.01f, bag.carryCapacity);
@@ -111,8 +112,6 @@ public class CatchHud : MonoBehaviour
         if (wallet != null)
             Box("$" + wallet.Money, new Vector2(x, y - 0.05f), 0.026f, TextAnchor.MiddleLeft, new Color(1f, 0.88f, 0.35f), 1f, true);
         if (!listOpen) Box("[Tab] Belt", new Vector2(x, y + 0.105f), 0.016f, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.7f), 0.7f, true);
-
-        if (listOpen) DrawList();
     }
 
     // The belt list, top left: one line per fish, the selected one highlighted.

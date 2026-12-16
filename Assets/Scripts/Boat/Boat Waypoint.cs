@@ -86,6 +86,7 @@ public class BoatWaypoint : MonoBehaviour
     void OnGUI()
     {
         if (Event.current.type != EventType.Repaint) return;
+        if (!GameSettings.ShowBoatMarker || GameMenu.IsOpen) return;
         if (boat == null || movement == null || !movement.IsSwimming) return;   // only in the water
         if (dock != null && dock.IsClimbing) return;
         var tier = Current;

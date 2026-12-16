@@ -187,6 +187,7 @@ public class BoatDock : MonoBehaviour
 
     void OnGUI()
     {
+        if (GameMenu.IsOpen) return;
         if (prompt == Prompt.Board)
             CatchHud.Box("[E]  Climb aboard", new Vector2(0.5f, 0.62f), 0.028f, TextAnchor.MiddleCenter, Color.white);
         else if (prompt == Prompt.Deck && bag != null)
