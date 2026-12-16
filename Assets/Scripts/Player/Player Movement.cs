@@ -44,6 +44,11 @@ public class PlayerMovement : MonoBehaviour
 
     public bool IsSwimming => swimming;
 
+    // Set every frame by CarryWeight (the fish you carry). Not saved, not shown in the Inspector.
+    [System.NonSerialized] public float loadSpeedMultiplier = 1f;
+    [System.NonSerialized] public float loadAscentMultiplier = 1f;
+    [System.NonSerialized] public float loadSinkSpeed = 0f;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -167,6 +172,13 @@ public class PlayerMovement : MonoBehaviour
 
             lastSwimVelocity = desiredVelocity;
         }
+
+        // Carrying fish: slower overall, much slower going up, and a slow sink unless you swim up.
+        desiredVelocity.x *= loadSpeedMultiplier;
+        desiredVelocity.z *= loadSpeedMultiplier;
+        desiredVelocity.y *= desiredVelocity.y > 0f ? loadAscentMultiplier : loadSpeedMultiplier;
+        if (!Keyboard.current.spaceKey.isPressed)
+            desiredVelocity.y -= loadSinkSpeed;
 
         float maximumCameraY =
             waterSurfaceY + swimAboveWaterHeight;
