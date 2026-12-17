@@ -300,9 +300,15 @@ Future environmental variables could include:
 | `WASD` | Swim/move |
 | `Mouse` | Look around |
 | `Space` | Ascend |
-| `Alt` | Descend |
+| `Ctrl` | Descend |
+| `E` | Interact |
+| `Alt` | Free Look |
 | `Shift` | Sprint swim |
-| `Left Click` | Attack/use weapon |
+| `Left Click` | Light Attack |
+| `Right Click` | Heavy Attack |
+| `Q` | Switch Ammo |
+| `R` | Reload |
+| `Esc` | Pause/Settings |
 
 Additional controls can be added as equipment and inventory systems are implemented.
 
