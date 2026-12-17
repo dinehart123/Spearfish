@@ -3,7 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>Editor menus for building the fish prefabs and adding the fish spawner to the open scene.</summary>
-public static class FishSetup
+public static partial class FishSetup
 {
     const string Dir = "Assets/Imported Assets/3D Fish Pack Low Poly/Converted/";
     const string PrefabDir = "Assets/Prefabs/Fish";

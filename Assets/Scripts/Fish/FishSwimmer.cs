@@ -95,6 +95,16 @@ public class FishSwimmer : MonoBehaviour
     public float giveUpDistance = 25f;
     [Tooltip("Optional: chase this instead of the player (e.g. a fish the player is holding) - for stealing later.")]
     public Transform attackTargetOverride;
+
+    [Header("Driven by a Predator")]
+    [Tooltip("How close (m) the fish may get to the sea floor. Flatfish lie almost on it.")]
+    public float floorClearance = 0.3f;
+    /// <summary>On while a Predator component steers this fish (the fish's own moods, schooling and fleeing are paused).</summary>
+    [HideInInspector] public bool externalControl;
+    /// <summary>Above 0 while driven: the speed to swim at (m/s).</summary>
+    [HideInInspector] public float speedOverride;
+    /// <summary>While driven: how much faster than normal the fish turns.</summary>
+    [HideInInspector] public float turnMultiplier = 1f;
     /// <summary>Raised when the fish bites: (this fish, what it bit, damage). Hook the player's health / fish stealing here.</summary>
     public event System.Action<FishSwimmer, Transform, float> Bit;
 
@@ -243,9 +253,26 @@ public class FishSwimmer : MonoBehaviour
 
     public void ClearHome() { hasHome = false; }
 
+    // ----- used by Predator -----
+    /// <summary>Steer toward a point (clamped to the water and above the floor). Use with externalControl.</summary>
+    public void Drive(Vector3 point) { target = ClampTarget(point); }
+    public Vector3 DriveTarget => target;
+    public Vector3 ClampPoint(Vector3 p) => ClampTarget(p);
+    public float FloorY(float x, float z) => FloorAt(x, z);
+    public bool ArrivedAtTarget => Reached();
+    /// <summary>Hands the fish back to its own swimming.</summary>
+    public void ReleaseControl()
+    {
+        if (!externalControl) return;
+        externalControl = false; speedOverride = 0f; turnMultiplier = 1f;
+        CurrentMode = Mode.Cruise;
+        PickCruiseTarget();
+    }
+
     /// <summary>Make the fish dart away from a point (a hit, a splash, the player).</summary>
     public void Startle(Vector3 from)
     {
+        if (externalControl) return;
         if (school != null) { school.Startle(from); return; }
         Vector3 pos = transform.position;
         Vector3 dir = pos - from; dir.y *= 0.3f;
@@ -296,6 +323,7 @@ public class FishSwimmer : MonoBehaviour
             dt = farAccum; farAccum = 0f;
         }
 
+        if (externalControl) { Steer(dt); Wiggle(dt); return; }
         if (school != null) CurrentMode = school.Fleeing ? Mode.Flee : Mode.Cruise;
         else
         {
@@ -504,7 +532,7 @@ public class FishSwimmer : MonoBehaviour
         Vector3 to = target - pos;
         Vector3 desired = to.sqrMagnitude > 0.0001f ? to.normalized : forward;
         float schoolSpeedFactor = 1f;
-        if (school != null) desired = SchoolDesired(pos, dt, out schoolSpeedFactor);
+        if (school != null && !externalControl) desired = SchoolDesired(pos, dt, out schoolSpeedFactor);
 
         // Look ahead for the terrain and swim up over it.
         float look = Mathf.Max(2f, Speed * 1.8f);
@@ -520,7 +548,7 @@ public class FishSwimmer : MonoBehaviour
             else if (DeepEnough(pos.x, pos.z)) deepSafePoint = pos;
         }
 
-        float need = FloorAt(ahead.x, ahead.z) + minimumHeightAboveFloor + 0.4f;
+        float need = FloorAt(ahead.x, ahead.z) + minimumHeightAboveFloor + Mathf.Min(0.4f, floorClearance + 0.1f);
         if (ahead.y < need) desired.y += (need - ahead.y) / look * 2f;
 
         // Limit pitch of the desired direction.
@@ -530,17 +558,18 @@ public class FishSwimmer : MonoBehaviour
         if (flat.sqrMagnitude < 0.0001f) flat = new Vector3(forward.x, 0f, forward.z);
         desired = (flat.normalized * Mathf.Sqrt(1f - desired.y * desired.y) + Vector3.up * desired.y).normalized;
 
-        float turn = turnSpeed * (CurrentMode == Mode.Flee ? 2f : CurrentMode == Mode.Attack ? 2.5f : 1f);
+        float turn = turnSpeed * (CurrentMode == Mode.Flee ? 2f : CurrentMode == Mode.Attack ? 2.5f : 1f) * (externalControl ? turnMultiplier : 1f);
         forward = Vector3.RotateTowards(forward, desired, turn * Mathf.Deg2Rad * dt, 0f).normalized;
 
         float goal = CurrentMode == Mode.Flee ? fleeSpeed : CurrentMode == Mode.Attack ? attackSpeed : cruiseSpeed;
-        if (school != null) goal = school.Speed * schoolSpeedFactor;
+        if (school != null && !externalControl) goal = school.Speed * schoolSpeedFactor;
+        if (externalControl && speedOverride > 0f) goal = speedOverride;
         goal *= Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(Vector3.Dot(forward, desired)));
         Speed = Mathf.MoveTowards(Speed, goal, acceleration * dt);
 
         pos += forward * Speed * dt;
 
-        float floor = FloorAt(pos.x, pos.z) + 0.3f;
+        float floor = FloorAt(pos.x, pos.z) + floorClearance;
         float top = waterSurfaceY - 0.6f;
         pos.y = Mathf.Clamp(pos.y, floor, Mathf.Max(floor, top));
 

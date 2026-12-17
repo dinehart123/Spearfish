@@ -16,6 +16,8 @@ public class BoatWaveMotion : MonoBehaviour
     public float forwardDistance = 2f;
     public float sideDistance = 0.7f;
 
+    [HideInInspector] public float extraYaw;   // the boat ping turns the boat with this (degrees about the vertical axis)
+
     private float startingY;
     private float waterLevel;
     private Quaternion startingRotation;
@@ -75,7 +77,7 @@ public class BoatWaveMotion : MonoBehaviour
         roll = Mathf.Clamp(roll, -maxTilt, maxTilt);
 
         Quaternion targetRotation =
-            Quaternion.Euler(pitch, 0f, -roll) * startingRotation;
+            Quaternion.Euler(0f, extraYaw, 0f) * Quaternion.Euler(pitch, 0f, -roll) * startingRotation;
 
         transform.localRotation = Quaternion.Slerp(
             transform.localRotation,

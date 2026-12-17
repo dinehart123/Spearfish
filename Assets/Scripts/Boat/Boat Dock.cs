@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -5,9 +6,9 @@ using UnityEngine.InputSystem;
 /// Getting back on the boat, and selling your catch there.
 ///   - In the water at the surface, close to the hull: "[E] Climb aboard" lifts you over the side onto the deck
 ///     (the same free spot the BoatManager uses at the start), following the boat as it rocks.
-///   - On deck with fish: "[E] Sell catch" sells everything (FishBag) and adds the money to the PlayerWallet.
-///   - On deck: "[U] Upgrades" opens a small panel listing the upgrades (a bigger belt, a better boat beacon):
-///     [Up]/[Down] picks one, [Enter] buys its next tier, [U] closes.
+///   - At the steering wheel (the engine on the wooden boats): "[E] Marketplace" opens the Marketplace screen (see Marketplace.cs):
+///     the game freezes, you get the mouse, and you sell fish, buy gear and weapons, and (later) use the skill tree.
+///     Nothing else is shown on screen on the boat, and your money is only shown in the marketplace.
 /// Added to the player automatically by the FishBag; add it yourself to change these settings.
 /// </summary>
 public class BoatDock : MonoBehaviour
@@ -20,9 +21,33 @@ public class BoatDock : MonoBehaviour
     [Tooltip("Seconds the climb takes")]
     public float climbTime = 1.1f;
 
-    [Header("Selling")]
-    [Tooltip("How far (m) outside the boat's outline still counts as on board (for selling)")]
+    [Header("Marketplace")]
+    [Tooltip("How far (m) outside the boat's outline still counts as on board")]
     public float onBoardMargin = 0.6f;
+    [Tooltip("How close (m) you must stand to the steering wheel (the engine on the wooden boats) for the marketplace prompt to show")]
+    public float marketRadius = 1.0f;
+    [Tooltip("Where the marketplace is on each boat. Along: from the boat's origin as a share of its length (negative = toward the front, positive = toward the back, like Spawn Along). Side: share of its width. Select the player to see the spot as a gizmo.")]
+    public List<MarketSpot> marketSpots = DefaultSpots();
+
+    [System.Serializable]
+    public class MarketSpot
+    {
+        [Tooltip("Name of the boat's prefab (Wood_BoatV1, Wood_BoatV2, Scout_Boat, Speed_Boat, Fisher_Boat)")]
+        public string prefabName;
+        [Tooltip("What it is (for your own reference)")]
+        public string where;
+        [Range(-0.5f, 0.5f)] public float along;
+        [Range(-0.5f, 0.5f)] public float side;
+    }
+
+    static List<MarketSpot> DefaultSpots() => new List<MarketSpot>
+    {
+        new MarketSpot { prefabName = "Wood_BoatV1", where = "Stern seat (this boat has no engine)", along = 0.415f, side = -0.03f },
+        new MarketSpot { prefabName = "Wood_BoatV2", where = "Engine",         along = 0.407f,  side = -0.03f },
+        new MarketSpot { prefabName = "Fisher_Boat", where = "Steering wheel", along = -0.060f, side = 0f },
+        new MarketSpot { prefabName = "Scout_Boat",  where = "Steering wheel", along = -0.048f, side = 0f },
+        new MarketSpot { prefabName = "Speed_Boat",  where = "Steering wheel", along = -0.048f, side = 0f },
+    };
 
     public bool IsClimbing => climbing;
 
@@ -39,13 +64,12 @@ public class BoatDock : MonoBehaviour
     float climbStart;
     Vector3 climbFrom, climbToLocal;
 
-    enum Prompt { None, Board, Deck }
+    enum Prompt { None, Board, Market }
     Prompt prompt;
-    bool panelOpen;
-    int panelRow;   // 0 = belt, 1 = beacon
     BoatWaypoint waypoint;
 
-    public bool UpgradePanelOpen => panelOpen;
+    public bool MarketplaceOpen => Marketplace.IsOpen;
+    public bool UpgradePanelOpen => Marketplace.IsOpen;   // old name
 
     void Start()
     {
@@ -61,6 +85,7 @@ public class BoatDock : MonoBehaviour
     void Update()
     {
         prompt = Prompt.None;
+        if (Marketplace.IsOpen) return;   // the marketplace screen has the game frozen
         if (boat == null || boat.Model == null || movement == null || cam == null) return;
         if (measuredModel != boat.Model) MeasureHull();   // the boat was upgraded
 
@@ -79,31 +104,32 @@ public class BoatDock : MonoBehaviour
             }
         }
         else if (bag != null && DistanceToHull(transform.position) <= onBoardMargin
-                 && transform.position.y > boat.transform.position.y - 1f)
+                 && transform.position.y > boat.transform.position.y - 1f
+                 && NearMarketSpot())
         {
-            prompt = Prompt.Deck;
+            prompt = Prompt.Market;
             if (wallet == null) wallet = GetComponent<PlayerWallet>();
-            if (pressE && bag.Count > 0)
-            {
-                int money = bag.SellAll();
-                if (wallet != null) wallet.Add(money);
-            }
-            bool locked = Cursor.lockState == CursorLockMode.Locked;
-            if (kb != null && locked && kb.uKey.wasPressedThisFrame) { panelOpen = !panelOpen; panelRow = 0; }
-            if (panelOpen && kb != null && locked)
-            {
-                if (waypoint == null) waypoint = GetComponent<BoatWaypoint>();
-                int rows = waypoint != null ? 2 : 1;
-                if (kb.downArrowKey.wasPressedThisFrame) panelRow = (panelRow + 1) % rows;
-                if (kb.upArrowKey.wasPressedThisFrame) panelRow = (panelRow - 1 + rows) % rows;
-                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
-                {
-                    if (panelRow == 0) bag.UpgradeBelt(wallet);
-                    else if (waypoint != null) waypoint.Upgrade(wallet, bag);
-                }
-            }
+            if (pressE && Marketplace.ClosedFrame != Time.frameCount) Marketplace.Open(gameObject);
         }
-        if (prompt != Prompt.Deck) panelOpen = false;   // walked off the boat
+    }
+
+    // The marketplace spot on this boat (the wheel, or the engine on the wooden boats), in the boat's own space.
+    Vector3 MarketSpotLocal()
+    {
+        string prefabName = boat.Current != null && boat.Current.prefab != null ? boat.Current.prefab.name : "";
+        float along = 0f, side = 0f;
+        foreach (var m in marketSpots)
+            if (m != null && m.prefabName == prefabName) { along = m.along; side = m.side; break; }
+        return new Vector3(along * hull.size.x, 0f, side * hull.size.z);
+    }
+
+    // Standing within marketRadius (m, along the deck) of the wheel / engine.
+    bool NearMarketSpot()
+    {
+        Vector3 spot = MarketSpotLocal();
+        Vector3 me = boat.transform.InverseTransformPoint(transform.position);
+        Vector3 scale = boat.transform.lossyScale;
+        return new Vector2((me.x - spot.x) * scale.x, (me.z - spot.z) * scale.z).magnitude <= marketRadius;
     }
 
     void StartClimb()
@@ -187,48 +213,14 @@ public class BoatDock : MonoBehaviour
 
     void OnGUI()
     {
-        if (GameMenu.IsOpen) return;
+        if (GameMenu.IsOpen || Marketplace.IsOpen) return;
         if (prompt == Prompt.Board)
             CatchHud.Box("[E]  Climb aboard", new Vector2(0.5f, 0.62f), 0.028f, TextAnchor.MiddleCenter, Color.white);
-        else if (prompt == Prompt.Deck && bag != null)
-        {
-            var gold = new Color(1f, 0.88f, 0.35f);
-            if (bag.Count > 0)
-                CatchHud.Box("[E]  Sell catch   $" + bag.TotalValue, new Vector2(0.5f, 0.62f), 0.028f, TextAnchor.MiddleCenter, gold);
-            CatchHud.Box(panelOpen ? "[U]  Close upgrades" : "[U]  Upgrades", new Vector2(0.5f, bag.Count > 0 ? 0.675f : 0.62f), 0.022f, TextAnchor.MiddleCenter, Color.white);
-            if (panelOpen) DrawUpgrades(gold);
-        }
+        else if (prompt == Prompt.Market)
+            CatchHud.Box("[E]  Marketplace", new Vector2(0.5f, 0.62f), 0.026f, TextAnchor.MiddleCenter, Color.white);
     }
 
-    // Upgrade panel, centre of the screen: one line per upgrade (what you have, the next tier and its price).
-    void DrawUpgrades(Color gold)
-    {
-        int money = wallet != null ? wallet.Money : 0;
-        float y = 0.28f, step = 0.05f;
-        CatchHud.Box("UPGRADES        Money: $" + money, new Vector2(0.5f, y), 0.026f, TextAnchor.MiddleCenter, gold);
-
-        var belt = bag.Belt; var nextBelt = bag.NextBelt;
-        Row(0, y + step, "Belt: " + (belt != null ? belt.name : "-") + " (" + bag.BeltSlots + " slots)",
-            nextBelt == null ? null : nextBelt.name + ", " + nextBelt.slots + " slots", nextBelt != null ? nextBelt.price : 0, money, gold);
-
-        if (waypoint != null)
-        {
-            var cur = waypoint.Current; var next = waypoint.Next;
-            Row(1, y + step * 2f, "Beacon: " + (cur != null ? cur.name : "-"),
-                next == null ? null : next.name + " (" + Describe(next) + ")", next != null ? next.price : 0, money, gold);
-        }
-        CatchHud.Box("[Up/Down] choose     [Enter] buy     [U] close", new Vector2(0.5f, y + step * 3.2f), 0.018f, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.75f));
-    }
-
-    void Row(int row, float y, string have, string next, int price, int money, Color gold)
-    {
-        bool sel = row == panelRow;
-        string text = (sel ? "> " : "   ") + have + "      " + (next == null ? "best there is" : "Next: " + next + "   $" + price);
-        Color col = next == null ? new Color(1f, 1f, 1f, 0.7f) : money >= price ? gold : new Color(1f, 0.45f, 0.4f);
-        CatchHud.Box(text, new Vector2(0.5f, y), 0.021f, TextAnchor.MiddleCenter, sel ? col : new Color(col.r, col.g, col.b, 0.75f), sel ? 1.4f : 1f);
-    }
-
-    static string Describe(BoatWaypoint.BeaconTier t)
+    public static string Describe(BoatWaypoint.BeaconTier t)
     {
         string d = t.underwater ? "works underwater" : "above water only";
         if (t.edgePointer) d += ", points off-screen";
@@ -236,6 +228,22 @@ public class BoatDock : MonoBehaviour
         d += t.range > 0f ? ", " + Mathf.RoundToInt(t.range) + " m range" : ", any range";
         return d;
     }
+
+#if UNITY_EDITOR
+    // Select the player to see the marketplace spot on the boat (the circle is the area where the prompt shows).
+    void OnDrawGizmosSelected()
+    {
+        if (!Application.isPlaying) return;
+        if (boat == null) boat = FindAnyObjectByType<BoatManager>();
+        if (boat == null || boat.Model == null || hull.size == Vector3.zero) return;
+        Vector3 local = MarketSpotLocal();
+        local.y = hull.center.y;
+        Vector3 world = boat.transform.TransformPoint(local);
+        Gizmos.color = new Color(1f, 0.88f, 0.35f);
+        Gizmos.DrawWireSphere(world, 0.15f);
+        Gizmos.DrawWireSphere(world, marketRadius);
+    }
+#endif
 
     void OnDisable()
     {

@@ -61,6 +61,8 @@ public class WeaponAttacks : MonoBehaviour
     public Vector2 throwDamage = new Vector2(10f, 45f);
     [Tooltip("How close (meters) you must be to any part of a thrown spear to pick it up with E.")]
     public float pickupRange = 2.5f;
+    [Tooltip("Harpoon darts can be picked up from this many times the pickup range (they hang above the sea floor)")]
+    public float dartPickupRangeMult = 2f;
     [Tooltip("Also take the spear back automatically when you swim right up to it (no E needed).")]
     public bool autoPickup = false;
     [Tooltip("Show '[E] Pick up spear' on screen when you are close enough.")]
@@ -110,6 +112,41 @@ public class WeaponAttacks : MonoBehaviour
 
     public bool IsAttacking => current != null;
     public bool GunLoaded => gunLoaded;
+
+    // ----- stats and the shop (PlayerStats / PlayerGear) -----
+    PlayerStats stats;
+    PlayerStats Stats { get { if (stats == null) stats = GetComponent<PlayerStats>(); return stats; } }
+    float DamageMult => Stats != null ? Stats.DamageMultiplier : 1f;
+    float ShotSpeedMult => Stats != null && Stats.Skills != null ? Stats.Skills.ShotSpeedMult : 1f;
+    float LineLengthMult => Stats != null && Stats.Skills != null ? Stats.Skills.LineLengthMult : 1f;
+    float ReelMult => Stats != null && Stats.Skills != null ? Stats.Skills.ReelMult : 1f;
+
+    /// <summary>Whether you have the (reusable) line spear for the speargun.</summary>
+    public bool HasLineSpear => haveLineSpear || spareLineSpears > 0;
+    /// <summary>Line spears you have: the one on the gun (or out on the line) and the spares.</summary>
+    public int LineSpearCount => spareLineSpears + (haveLineSpear || flying != null ? 1 : 0);
+    /// <summary>Sets what ammo you start with (the shop sells the rest).</summary>
+    public void SetAmmo(int darts, bool lineSpear)
+    {
+        Darts = Mathf.Max(0, darts);
+        haveLineSpear = lineSpear;
+        spareLineSpears = 0; dartScrap = 0f;
+        if (gunLoaded) { gunLoaded = false; RefreshGunArrow(); }
+    }
+    public void AddDarts(int n) { Darts += Mathf.Max(0, n); }
+    /// <summary>The shop gives you line spears. One goes on the gun if it is empty, the rest are kept as spares.</summary>
+    public void AddLineSpears(int n)
+    {
+        spareLineSpears += Mathf.Max(0, n);
+        if (!haveLineSpear && flying == null && spareLineSpears > 0) { spareLineSpears--; haveLineSpear = true; }
+    }
+    public void GiveLineSpear() { AddLineSpears(1); }
+    // The line spear in use is gone (broken, or lost): a spare takes its place.
+    void LineSpearGone()
+    {
+        if (spareLineSpears > 0) { spareLineSpears--; haveLineSpear = true; }
+        else haveLineSpear = false;
+    }
     public event Action<string> AttackStarted;
 
     // ---------- the animations ----------
@@ -246,6 +283,12 @@ public class WeaponAttacks : MonoBehaviour
     public Ammo LoadedAmmo { get; private set; } = Ammo.LineSpear;
     public int Darts { get; private set; }
     bool haveLineSpear = true;     // the line spear is on the gun or with you (not out on the line or lost)
+    int spareLineSpears;           // more of them in your bag
+    float dartScrap;               // darts you pulled out are bent: two make one new dart
+    [Tooltip("How much of a harpoon dart you get back for each one you pull out (0.5 = two make one)")]
+    [Range(0f, 1f)] public float dartRecovery = 0.5f;
+    [Tooltip("Chance a line spear breaks each time you reel it back in")]
+    [Range(0f, 1f)] public float lineBreakChance = 0.15f;
     bool loadPending; Ammo loadingAmmo;
     readonly List<ThrownSpear> loose = new List<ThrownSpear>();   // darts and lost line spears lying around
     ThrownSpear pickTarget;
@@ -592,6 +635,7 @@ public class WeaponAttacks : MonoBehaviour
     {
         current = a; t01 = 0f; shotDone = false; lungeDone = 0f; thrownDone = false;
         hitThisAttack.Clear();
+        if (Stats != null) Stats.SpendForAction(a.name);   // attacking, throwing and reloading cost oxygen
         AttackStarted?.Invoke(a.name);
     }
 
@@ -669,7 +713,7 @@ public class WeaponAttacks : MonoBehaviour
                 continue;
             }
             if (fish.IsDead) continue;
-            bool killed = fish.Hit(current.damage, point, dir);
+            bool killed = fish.Hit(current.damage * DamageMult, point, dir);
             // Blades and spears draw blood (not fists or the speargun's blunt poke).
             if (current.name != "Punch" && Weapon != "Speargun") BloodFX.Spawn(point, dir, current.damage, fish.transform);
             if (killed && current.impale && holder.CurrentMuzzle != null)
@@ -703,7 +747,7 @@ public class WeaponAttacks : MonoBehaviour
         Vector3 dir = holder.cameraTransform != null ? (holder.cameraTransform.forward + holder.cameraTransform.up * 0.04f).normalized : model.forward;
         go.transform.rotation = Quaternion.FromToRotation(go.transform.forward, dir) * go.transform.rotation;
         thrown = go.AddComponent<ThrownSpear>();
-        thrown.Launch(dir * Mathf.Lerp(throwSpeed.x, throwSpeed.y, ch), Mathf.Lerp(throwDamage.x, throwDamage.y, ch), transform, tip);
+        thrown.Launch(dir * Mathf.Lerp(throwSpeed.x, throwSpeed.y, ch), Mathf.Lerp(throwDamage.x, throwDamage.y, ch) * DamageMult, transform, tip);
         thrown.minFalloff = minFalloff;
         SetSpearVisible(false);
         if (body.rightHandTarget != null) body.rightHandTarget = null;   // empty hand: it swims again
@@ -715,7 +759,8 @@ public class WeaponAttacks : MonoBehaviour
     {
         if (t == null || !t.Stopped || t.Age < 0.6f) return;
         float d = SpearDistance(t, me);
-        if (d < pickupRange && d < bestD) { bestD = d; pickTarget = t; }
+        float range = t.kind == ThrownSpear.Kind.Dart ? pickupRange * dartPickupRangeMult : pickupRange;
+        if (d < range && d < bestD) { bestD = d; pickTarget = t; }
     }
 
     void PickUp(ThrownSpear t)
@@ -723,8 +768,13 @@ public class WeaponAttacks : MonoBehaviour
         if (t == null) return;
         if (t == thrown) { PickUpSpear(); return; }
         if (t.Fish != null) { var f = t.Fish; f.Release(); bag.Add(f); }
-        if (t.kind == ThrownSpear.Kind.Dart) Darts++;
-        else if (t.kind == ThrownSpear.Kind.LineSpear) haveLineSpear = true;
+        if (t.kind == ThrownSpear.Kind.Dart)
+        {
+            dartScrap += dartRecovery;
+            if (dartScrap >= 0.999f) { dartScrap -= 1f; Darts++; if (bag != null) bag.Say("Got a harpoon dart back."); }
+            else if (bag != null) bag.Say("The dart is bent. Two of them make a dart.");
+        }
+        else if (t.kind == ThrownSpear.Kind.LineSpear) { if (haveLineSpear) spareLineSpears++; else haveLineSpear = true; }
         loose.Remove(t);
         Destroy(t.gameObject);
     }
@@ -777,7 +827,7 @@ public class WeaponAttacks : MonoBehaviour
     void SpeargunHud()
     {
         string sel(Ammo a, string n) => SelectedAmmo == a ? "<color=#ffd75e>" + n + "</color>" : "<color=#9aa4ad>" + n + "</color>";
-        string ammo = sel(Ammo.LineSpear, haveLineSpear || (gunLoaded && LoadedAmmo == Ammo.LineSpear) || flying != null ? "Line spear" : "Line spear (lost)")
+        string ammo = sel(Ammo.LineSpear, haveLineSpear || (gunLoaded && LoadedAmmo == Ammo.LineSpear) || flying != null ? "Line spear" + (spareLineSpears > 0 ? " x" + (spareLineSpears + 1) : "") : "Line spear (lost)")
                     + "   " + sel(Ammo.Dart, "Darts " + Darts) + "   [Q]";
         Box(ammo, new Vector2(0.97f, 0.82f), 0.022f, TextAnchor.MiddleRight);
 
@@ -869,6 +919,35 @@ public class WeaponAttacks : MonoBehaviour
     }
 
     /// <summary>The point under the centre of the screen: the first thing the camera's centre ray meets (not you), or 40 m ahead.</summary>
+    [Header("Speargun ammo")]
+    [Tooltip("Harpoon darts are drawn this many times bigger")] public float dartScale = 2.5f;
+    [Tooltip("On top of Dart Scale: 0.5 makes the harpoon darts half that size")] public float dartSizeMultiplier = 0.5f;
+    [Tooltip("How fast a hooked fish runs while you are not reeling (1 = full speed). Lower = the line runs out slower.")]
+    [Range(0.1f, 1f)] public float linePayoutSpeed = 0.6f;
+
+    [Header("Speargun accuracy")]
+    [Tooltip("The shot leaves this far (m) lower than the arrow's spot on the gun")] public float shotDrop = 0.08f;
+    [Tooltip("Bloom: how far (degrees) a shot can stray from where you aim, standing still")] public float bloomDegrees = 1.5f;
+    [Tooltip("More bloom while you are swimming")] public float bloomMoving = 1.5f;
+    [Tooltip("Even more while sprinting")] public float bloomSprint = 1.5f;
+    PlayerMovement bloomMover;
+
+    // A random stray inside a cone around the aim. The Steady Aim skill shrinks it.
+    Vector3 ApplyBloom(Vector3 dir)
+    {
+        float deg = bloomDegrees;
+        if (bloomMover == null) bloomMover = GetComponent<PlayerMovement>();
+        if (bloomMover != null && bloomMover.IsMoving) deg += bloomMoving + (bloomMover.IsSprinting ? bloomSprint : 0f);
+        deg *= Stats != null && Stats.Skills != null ? Stats.Skills.AccuracyMult : 1f;
+        if (deg <= 0.001f) return dir;
+        Vector2 r = UnityEngine.Random.insideUnitCircle * Mathf.Tan(deg * Mathf.Deg2Rad);
+        Vector3 right = Vector3.Cross(Vector3.up, dir);
+        if (right.sqrMagnitude < 1e-4f) right = Vector3.right;
+        right.Normalize();
+        Vector3 up = Vector3.Cross(dir, right);
+        return (dir + right * r.x + up * r.y).normalized;
+    }
+
     Vector3 AimPoint()
     {
         Transform c = holder.cameraTransform;
@@ -896,7 +975,7 @@ public class WeaponAttacks : MonoBehaviour
     public void LineSnapped(SpeargunSpear spear)
     {
         if (spear == flying) flying = null;
-        haveLineSpear = false;
+        LineSpearGone();
     }
 
     void Fire()
@@ -915,26 +994,29 @@ public class WeaponAttacks : MonoBehaviour
             var copy = Instantiate(r.gameObject, r.transform.position, r.transform.rotation);
             foreach (Transform ch in copy.transform) Destroy(ch.gameObject);
             copy.transform.SetParent(go.transform, true);
-            copy.transform.localScale = r.transform.lossyScale;
+            copy.transform.localScale = r.transform.lossyScale * (LoadedAmmo == Ammo.Dart ? dartScale * dartSizeMultiplier : 1f);
             r.enabled = false;
         }
         // Aim: straight at whatever is under the centre of your view (the barrel's own line is off to the side a little).
-        Vector3 dir = (AimPoint() - go.transform.position).normalized;
+        go.transform.position -= (holder.cameraTransform != null ? holder.cameraTransform.up : Vector3.up) * shotDrop;   // it came out a little high
+        Vector3 dir = ApplyBloom((AimPoint() - go.transform.position).normalized);
         go.transform.rotation = Quaternion.FromToRotation(go.transform.forward, dir) * go.transform.rotation;
         if (LoadedAmmo == Ammo.Dart)
         {
             // Harpoon dart: fast, no line, does not come back.
             var dart = go.AddComponent<ThrownSpear>();
             dart.kind = ThrownSpear.Kind.Dart;
-            dart.Launch(dir * dartSpeed, dartDamage, transform, null);
+            dart.Launch(dir * dartSpeed * ShotSpeedMult, dartDamage * DamageMult, transform, null);
             dart.minFalloff = minFalloff;
             AddLoose(dart);
         }
         else
         {
             flying = go.AddComponent<SpeargunSpear>();
-            flying.Launch(this, dir * shotSpeed, shootingLine, reelRate, shotDamage, transform);
+            flying.Launch(this, dir * shotSpeed * ShotSpeedMult, shootingLine * LineLengthMult, reelRate * ReelMult, shotDamage * DamageMult, transform);
             flying.minFalloff = minFalloff;
+            flying.payoutSpeed = linePayoutSpeed;
+            flying.lineStrength = Stats != null && Stats.Skills != null ? Stats.Skills.LineStrengthMult : 1f;
             haveLineSpear = false;   // it's out on the line
         }
         gunLoaded = false;
@@ -945,7 +1027,8 @@ public class WeaponAttacks : MonoBehaviour
     {
         if (fish != null) { fish.Release(); bag.Add(fish); }
         if (spear == flying) flying = null;
-        haveLineSpear = true;
+        if (UnityEngine.Random.value < lineBreakChance) { if (bag != null) bag.Say("The line harpoon broke."); LineSpearGone(); }
+        else haveLineSpear = true;
         RefreshGunArrow();
     }
 

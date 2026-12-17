@@ -145,6 +145,9 @@ public class FishSpawner : MonoBehaviour
         [Tooltip("Height above the sea floor (m). Raised automatically if needed to stay above the grass.")]
         public float meadowMinHeightAboveFloor = 2f;
         [ShowIf("!schooling", "livesInMeadows", "!meadowUseSurfaceDepth")] public float meadowMaxHeightAboveFloor = 6f;
+        [ShowIf("!schooling", "livesInMeadows")]
+        [Tooltip("On: the fish live down inside the seagrass (height above the floor only, the grass height is ignored). Off: they stay above the blades.")]
+        public bool meadowInsideGrass = false;
 
         [Section("Open water fish", "livesInOpenWater|schooling")]
         public float openWaterMinHeightAboveFloor = 3f;
@@ -530,6 +533,12 @@ public class FishSpawner : MonoBehaviour
     // Height range above the floor for fish over meadows: never lower than (grass top + the species' clearance).
     void MeadowHeights(FishEntry e, out float min, out float max)
     {
+        if (e.meadowInsideGrass)
+        {
+            min = Mathf.Max(0.05f, e.meadowMinHeightAboveFloor);
+            max = Mathf.Max(e.meadowMaxHeightAboveFloor, min + 0.2f);
+            return;
+        }
         float grassTop = 0f;
         if (seagrassSpawner != null)
         {
@@ -632,7 +641,7 @@ public class FishSpawner : MonoBehaviour
         if (h == Habitat.Forest) y = floor + Range(e.forestMinHeightAboveFloor, e.forestMaxHeightAboveFloor);
         else if (h == Habitat.Meadow)
         {
-            if (e.meadowUseSurfaceDepth)
+            if (e.meadowUseSurfaceDepth && !e.meadowInsideGrass)
             {
                 // A fixed depth below the surface; only lifted if the floor (grass) would be in the way.
                 y = waterSurfaceY - Range(e.meadowMinDepthBelowSurface, Mathf.Max(e.meadowMinDepthBelowSurface, e.meadowMaxDepthBelowSurface));
@@ -654,10 +663,13 @@ public class FishSpawner : MonoBehaviour
             y = floor + Range(e.openWaterMinHeightAboveFloor, e.openWaterMaxHeightAboveFloor);
             float depth = waterSurfaceY - y;
             if (depth < e.openWaterMinDepth || depth > e.openWaterMaxDepth) y = waterSurfaceY - Range(e.openWaterMinDepth, e.openWaterMaxDepth);
-            if (y < floor + 1f) return false;
+            if (y < floor + Mathf.Min(1f, e.openWaterMinHeightAboveFloor)) return false;
         }
         y = Mathf.Min(y, waterSurfaceY - 2f);
-        if (y < floor + (h == Habitat.Reef ? 0.25f : 0.6f)) return false;
+        float clear = h == Habitat.Reef ? 0.25f
+            : h == Habitat.OpenWater ? Mathf.Min(0.6f, e.openWaterMinHeightAboveFloor)
+            : (h == Habitat.Meadow && e.meadowInsideGrass) ? Mathf.Min(0.6f, e.meadowMinHeightAboveFloor) : 0.6f;
+        if (y < floor + clear) return false;
         SpawnOne(e, new Vector3(p.x, y, p.y), h, homeC, homeR);
         return true;
     }
@@ -679,10 +691,10 @@ public class FishSpawner : MonoBehaviour
         bool meadow = habitat == Habitat.Meadow;
         float mMin = 0f, mMax = 0f;
         if (meadow) MeadowHeights(e, out mMin, out mMax);
-        sw.homeUseSurfaceDepth = meadow && e.meadowUseSurfaceDepth;
+        sw.homeUseSurfaceDepth = meadow && e.meadowUseSurfaceDepth && !e.meadowInsideGrass;
         sw.homeMinDepthBelowSurface = e.meadowMinDepthBelowSurface;
         sw.homeMaxDepthBelowSurface = Mathf.Max(e.meadowMinDepthBelowSurface, e.meadowMaxDepthBelowSurface);
-        if (meadow && e.meadowUseSurfaceDepth) mMin = GrassClearance(e);
+        if (meadow && e.meadowUseSurfaceDepth && !e.meadowInsideGrass) mMin = GrassClearance(e);
         sw.homeMinHeightAboveFloor = meadow ? mMin : e.forestMinHeightAboveFloor;
         sw.homeMaxHeightAboveFloor = meadow ? mMax : e.forestMaxHeightAboveFloor;
         sw.anchorPoints = null;

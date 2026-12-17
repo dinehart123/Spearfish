@@ -26,6 +26,8 @@ public class GameMenu : MonoBehaviour
     enum State { Title, Playing, Paused }
     State state = State.Title;
     bool settingsOpen;
+    bool tutorialOpen;
+    GameObject tutorialPanel;
 
     PlayerMovement movement;
     PlayerLook look;
@@ -100,8 +102,9 @@ public class GameMenu : MonoBehaviour
         var kb = Keyboard.current;
         if (kb != null && kb.escapeKey.wasPressedThisFrame)
         {
-            if (settingsOpen) CloseSettings();
-            else if (state == State.Playing) Pause();
+            if (tutorialOpen) CloseTutorial();
+            else if (settingsOpen) CloseSettings();
+            else if (state == State.Playing) { if (Marketplace.IsOpen) Marketplace.Close(); else Pause(); }
             else if (state == State.Paused) Resume();
         }
 
@@ -117,6 +120,8 @@ public class GameMenu : MonoBehaviour
         SetGameplay(false);
         ShowMenuCamera(true);
         titlePanel.SetActive(true); pausePanel.SetActive(false); settingsPanel.SetActive(false); settingsOpen = false;
+        if (tutorialPanel != null) tutorialPanel.SetActive(false);
+        tutorialOpen = false;
     }
 
     public void StartGame()
@@ -167,6 +172,21 @@ public class GameMenu : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    void OpenTutorial()
+    {
+        tutorialOpen = true;
+        tutorialPanel.SetActive(true);
+        titlePanel.SetActive(false); pausePanel.SetActive(false);
+    }
+
+    void CloseTutorial()
+    {
+        tutorialOpen = false;
+        tutorialPanel.SetActive(false);
+        if (state == State.Title) titlePanel.SetActive(true);
+        else if (state == State.Paused) pausePanel.SetActive(true);
     }
 
     void OpenSettings()
@@ -267,16 +287,17 @@ public class GameMenu : MonoBehaviour
         MenuUI.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(120f, -400f), new Vector2(900f, -260f));
         var tagline = MenuUI.Text(titlePanel.transform, "Dive deep. Catch and survive.", 30, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.8f));
         MenuUI.Place(tagline.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(126f, -450f), new Vector2(900f, -400f));
-        Column(titlePanel.transform, 0f, new Vector2(126f, -540f), ("Start", StartGame), ("Settings", OpenSettings), ("Quit", QuitGame));
+        Column(titlePanel.transform, 0f, new Vector2(126f, -540f), ("Start", StartGame), ("Tutorial", OpenTutorial), ("Settings", OpenSettings), ("Quit", QuitGame));
 
         // Pause: the game dimmed behind a centred column.
         pausePanel = MenuUI.Fill(MenuUI.Rect(root, "Pause")).gameObject;
         MenuUI.Fill(MenuUI.Image(pausePanel.transform, "Dim", MenuUI.Dim).rectTransform);
         var paused = MenuUI.Text(pausePanel.transform, "PAUSED", 72, TextAnchor.MiddleCenter, MenuUI.Gold, FontStyle.Bold);
         MenuUI.Centre(paused.rectTransform, new Vector2(0.5f, 0.68f), new Vector2(800f, 100f));
-        Column(pausePanel.transform, 0.5f, new Vector2(0f, -470f), ("Resume", Resume), ("Settings", OpenSettings), ("Quit to Title", QuitToTitle));
+        Column(pausePanel.transform, 0.5f, new Vector2(0f, -470f), ("Resume", Resume), ("How to Play", OpenTutorial), ("Settings", OpenSettings), ("Quit to Title", QuitToTitle));
 
         BuildSettings(root);
+        tutorialPanel = TutorialBook.Create(root, CloseTutorial);
     }
 
     // A column of big buttons, 360 x 64. x = 0 lines its left edge up at 'offset' from the left of the screen;
@@ -385,11 +406,11 @@ public class GameMenu : MonoBehaviour
         var head = MenuUI.Text(p, "CONTROLS", 24, TextAnchor.MiddleLeft, MenuUI.Gold, FontStyle.Bold);
         MenuUI.Place(head.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(30f, -250f), new Vector2(-30f, -216f));
         var left = MenuUI.Text(p,
-            "W A S D:  swim / walk\nSpace:  swim up / jump\nCtrl:  swim down\nShift:  sprint\nAlt:  free look\nE:  pick up, climb aboard, sell\nEsc:  pause",
+            "W A S D:  swim / walk\nSpace:  swim up / jump\nCtrl:  swim down\nShift:  sprint\nAlt:  free look\nE:  pick up, climb aboard, marketplace, cooler\nT:  tow a big fish you killed; on the boat, haul it into the cooler\nEsc:  pause",
             20, TextAnchor.UpperLeft, Color.white);
         MenuUI.Place(left.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(30f, -480f), new Vector2(0f, -256f));
         var right = MenuUI.Text(p,
-            "1 2 3 4 / scroll:  hands, knife, spear, speargun\nLeft click:  poke / slice / punch / shoot\nRight click (hold):  jab, grab, aim\nBoth buttons (hold):  throw the spear\nR:  reload (hold to reel in)\nQ:  switch ammo\nTab:  belt list (X drops a fish)\nU:  upgrades (on the boat)",
+            "1 2 3 4 / scroll:  hands, knife, spear, speargun\nLeft click:  poke / slice / punch / shoot\nRight click (hold):  jab, grab, aim\nBoth buttons (hold):  throw the spear\nR:  reload (hold to reel in)\nQ:  switch ammo\nTab:  belt, weight and air (X drops a fish, F eats it)\nG:  drop your diving weights\nP:  ping your boat (Scout, Speed, Fishing)",
             20, TextAnchor.UpperLeft, Color.white);
         MenuUI.Place(right.rectTransform, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(0f, -480f), new Vector2(-30f, -256f));
     }
@@ -421,7 +442,7 @@ public class GameMenu : MonoBehaviour
 
     void BuildInterface(Transform p)
     {
-        ToggleRow(p, "Catch panel (belt, weight, money)", 10f, () => GameSettings.ShowCatchPanel, v => GameSettings.ShowCatchPanel = v);
+        ToggleRow(p, "Inventory screen (Tab)", 10f, () => GameSettings.ShowCatchPanel, v => GameSettings.ShowCatchPanel = v);
         ToggleRow(p, "Catch pop-ups", 76f, () => GameSettings.ShowCatchPopups, v => GameSettings.ShowCatchPopups = v);
         ToggleRow(p, "Boat marker", 142f, () => GameSettings.ShowBoatMarker, v => GameSettings.ShowBoatMarker = v);
     }

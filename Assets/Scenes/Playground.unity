@@ -296,6 +296,7 @@ MonoBehaviour:
   throwSpeed: {x: 9, y: 26}
   throwDamage: {x: 10, y: 45}
   pickupRange: 1.6
+  dartPickupRangeMult: 2
   autoPickup: 0
   showPickupPrompt: 1
   spearReturnTime: 60
@@ -317,6 +318,15 @@ MonoBehaviour:
   settingsVersion: 5
   shotSpeed: 28
   stringerDelay: 1
+  dartRecovery: 0.5
+  lineBreakChance: 0.15
+  dartScale: 2.5
+  dartSizeMultiplier: 0.5
+  linePayoutSpeed: 0.6
+  shotDrop: 0.08
+  bloomDegrees: 1.5
+  bloomMoving: 1.5
+  bloomSprint: 1.5
 --- !u!114 &10517304
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -329,7 +339,132 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a780e20150598a43bd5a3b2d1466d2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FishBag
+  killPenalty: 0.1
+  overkillPenalty: 0.4
   logCatches: 1
+  carryCapacity: 20
+  towWeightShare: 0.05
+  beltTiers:
+  - name: Basic Stringer
+    slots: 4
+    price: 0
+  - name: Heavy Stringer
+    slots: 6
+    price: 150
+  - name: Mesh Catch Bag
+    slots: 10
+    price: 400
+  - name: Pro Catch Bag
+    slots: 15
+    price: 900
+  beltLevel: 0
+  species:
+  - speciesName: Largemouth Bass
+    minKg: 0.5
+    maxKg: 4.5
+    pricePerKg: 6
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Rainbow Trout
+    minKg: 0.4
+    maxKg: 3
+    pricePerKg: 8
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Angelfish
+    minKg: 0.3
+    maxKg: 1.5
+    pricePerKg: 14
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Anglerfish
+    minKg: 2
+    maxKg: 12
+    pricePerKg: 20
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Betta
+    minKg: 0.01
+    maxKg: 0.04
+    pricePerKg: 250
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Blue Tang
+    minKg: 0.2
+    maxKg: 0.6
+    pricePerKg: 25
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Clownfish
+    minKg: 0.05
+    maxKg: 0.25
+    pricePerKg: 40
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Lionfish
+    minKg: 0.3
+    maxKg: 1.2
+    pricePerKg: 22
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Mandarinfish
+    minKg: 0.02
+    maxKg: 0.06
+    pricePerKg: 150
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Moray Eel
+    minKg: 2
+    maxKg: 12
+    pricePerKg: 9
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Piranha
+    minKg: 0.3
+    maxKg: 1.5
+    pricePerKg: 12
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Seahorse
+    minKg: 0.01
+    maxKg: 0.03
+    pricePerKg: 300
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Manta Ray
+    minKg: 300
+    maxKg: 1400
+    pricePerKg: 3
+    tow: 1
+    xpMultiplier: 1
+    catchXp: 0
+  - speciesName: Ocean Sunfish
+    minKg: 250
+    maxKg: 1000
+    pricePerKg: 2
+    tow: 1
+    xpMultiplier: 1
+    catchXp: 0
+  otherSpecies:
+    speciesName: (any other)
+    minKg: 0.5
+    maxKg: 3
+    pricePerKg: 5
+    tow: 0
+    xpMultiplier: 1
+    catchXp: 0
 --- !u!1 &76296289
 GameObject:
   m_ObjectHideFlags: 0
@@ -368,84 +503,6 @@ Transform:
 Transform:
   m_CorrespondingSourceObject: {fileID: 9005220659476430818, guid: 2d3a85ecde41a8246a79669975912b74, type: 3}
   m_PrefabInstance: {fileID: 1868228709}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &103920844
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 380273438}
-    m_Modifications:
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.5106435
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.5106435
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.5106435
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.8
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3210242191295913695, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: m_Name
-      value: Boat Model
-      objectReference: {fileID: 0}
-    - target: {fileID: 4003117549188661002, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 846a3f9a079cd734e98cb3a4c88d21ee, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
---- !u!4 &103920845 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2866192545520174181, guid: 98db26e894714ab42a5329d6cd767c2f, type: 3}
-  m_PrefabInstance: {fileID: 103920844}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &122775434
 GameObject:
@@ -684,12 +741,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: 0.9050736, y: -0.8490843}
+    - offset: {x: 0.9167295, y: -0.36378962}
       scale: 2
       intensity: 0.1
       wind: {x: 4.977632, y: 8.67313}
       rotation: 30
-    - offset: {x: -0.52363527, y: -0.61957544}
+    - offset: {x: -0.56313235, y: -0.94006014}
       scale: 4
       intensity: 0.075
       wind: {x: 5.616666, y: 4.177687}
@@ -771,8 +828,11 @@ MonoBehaviour:
     spawnMigrated: 1
     spawnTurn: 0
     spawnVersion: 3
+    statsVersion: 2
     price: 0
     fishCapacity: 10
+    storageKg: 20
+    bigFishSlots: 0
     equipmentSlots: 2
     travelRange: 150
     boatSpeed: 0
@@ -791,8 +851,11 @@ MonoBehaviour:
     spawnMigrated: 1
     spawnTurn: 0
     spawnVersion: 3
+    statsVersion: 2
     price: 500
     fishCapacity: 20
+    storageKg: 40
+    bigFishSlots: 0
     equipmentSlots: 3
     travelRange: 250
     boatSpeed: 0
@@ -803,7 +866,7 @@ MonoBehaviour:
     length: 11
     extraScale: 1
     yaw: 0
-    heightOffset: 0.8
+    heightOffset: 0.3
     manualSpawn: 1
     spawnAlong: 0.3
     spawnSide: 0
@@ -811,19 +874,22 @@ MonoBehaviour:
     spawnMigrated: 1
     spawnTurn: 0
     spawnVersion: 3
+    statsVersion: 2
     price: 6000
     fishCapacity: 70
+    storageKg: 150
+    bigFishSlots: 2
     equipmentSlots: 8
-    travelRange: 700
-    boatSpeed: 5
-    measuredSize: {x: 11, y: 4.5186157, z: 3.3658674}
+    travelRange: 500
+    boatSpeed: 6
+    measuredSize: {x: 11, y: 4.518616, z: 3.3658674}
     naturalLength: 7.2816653
   - name: Speed Boat
     prefab: {fileID: 4532323109601814151, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
     length: 12
     extraScale: 1
     yaw: 0
-    heightOffset: 0.8
+    heightOffset: 0.3
     manualSpawn: 0
     spawnAlong: -0.3
     spawnSide: 0
@@ -831,12 +897,15 @@ MonoBehaviour:
     spawnMigrated: 1
     spawnTurn: 0
     spawnVersion: 3
+    statsVersion: 2
     price: 15000
     fishCapacity: 100
+    storageKg: 200
+    bigFishSlots: 1
     equipmentSlots: 10
-    travelRange: 1200
+    travelRange: 700
     boatSpeed: 9
-    measuredSize: {x: 12, y: 2.9343414, z: 3.671855}
+    measuredSize: {x: 12, y: 2.9343417, z: 3.671855}
     naturalLength: 7.2816653
   - name: Fishing Boat
     prefab: {fileID: 2468214695573800246, guid: e505ad6aa92b701429ccea3dac7fece1, type: 3}
@@ -851,14 +920,17 @@ MonoBehaviour:
     spawnMigrated: 1
     spawnTurn: 0
     spawnVersion: 3
+    statsVersion: 2
     price: 2000
     fishCapacity: 40
+    storageKg: 400
+    bigFishSlots: 5
     equipmentSlots: 5
-    travelRange: 400
-    boatSpeed: 3
+    travelRange: 1200
+    boatSpeed: 5
     measuredSize: {x: 15.5, y: 5.3335447, z: 5.95335}
     naturalLength: 5.8010325
-  startTier: 2
+  startTier: 3
   saveProgress: 0
   materialSwaps:
   - from: {fileID: 2100000, guid: 284830dd46ce77c4696ef63853c7cf5e, type: 2}
@@ -870,7 +942,7 @@ MonoBehaviour:
   sideRoom: 0.25
   logTiming: 0
   debugKeys: 1
-  shownTier: 2
+  shownTier: 3
 --- !u!114 &380273437
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -889,8 +961,9 @@ MonoBehaviour:
   movementSmoothness: 5
   rockingStrength: 0.2
   maxTilt: 3
-  forwardDistance: 3.85
-  sideDistance: 1.1780536
+  forwardDistance: 4.2
+  sideDistance: 1.2851492
+  extraYaw: 0
 --- !u!4 &380273438
 Transform:
   m_ObjectHideFlags: 0
@@ -904,7 +977,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 103920845}
+  - {fileID: 1044840718}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &503233407 stripped
@@ -1165,12 +1238,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.36600247, y: 0.5551981}
+    - offset: {x: -0.44496378, y: 0.5867473}
       scale: 1
       intensity: 0.1
       wind: {x: 10.672279, y: 10.540516}
       rotation: 315
-    - offset: {x: -0.76057374, y: 0.6498191}
+    - offset: {x: -0.4873809, y: 0.4155469}
       scale: 2
       intensity: 0.075
       wind: {x: 10.979013, y: 4.8436823}
@@ -1259,12 +1332,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: 0.1, y: -0.4096719}
+  - offset: {x: 0.1, y: -0.6001326}
     scale: 1
     intensity: 0.6
     wind: {x: 23.959064, y: 18.054451}
     rotation: 53
-  - offset: {x: 0.22, y: -0.70162225}
+  - offset: {x: 0.22, y: -0.044458415}
     scale: 2
     intensity: 0.4
     wind: {x: 26.079996, y: 6.988115}
@@ -1272,6 +1345,84 @@ MonoBehaviour:
   shader: {fileID: 4800000, guid: aa3638b560009584aa93f7ac1e9d94c4, type: 3}
   cloudinessBase: -1
   cloudinessMult: 1
+--- !u!1001 &1044840717
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 380273438}
+    m_Modifications:
+    - target: {fileID: 2731142537551251282, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 846a3f9a079cd734e98cb3a4c88d21ee, type: 2}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.6479746
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.6479746
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.6479746
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4532323109601814151, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+      propertyPath: m_Name
+      value: Boat Model
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+--- !u!4 &1044840718 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3867988955935571005, guid: aa70f82ba6bc4e64f8b9d77004fde085, type: 3}
+  m_PrefabInstance: {fileID: 1044840717}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1073127281
 GameObject:
   m_ObjectHideFlags: 0
@@ -1324,12 +1475,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.4419211, y: -0.7637353}
+  - offset: {x: -0.6067734, y: -0.07695289}
     scale: 0.7
     intensity: 0.6
     wind: {x: 7.451944, y: 14.158691}
     rotation: 0
-  - offset: {x: -0.049384844, y: -0.61151785}
+  - offset: {x: -0.4234614, y: -0.6738631}
     scale: 1
     intensity: 0.4
     wind: {x: 11.836726, y: 1.9727893}
@@ -1620,6 +1771,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -1697,6 +1849,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 22
     meadowMaxHeightAboveFloor: 33
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 4
     openWaterMaxHeightAboveFloor: 15
     openWaterMinDepth: 6
@@ -1774,6 +1927,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 25
     openWaterMaxHeightAboveFloor: 50
     openWaterMinDepth: 5
@@ -1851,6 +2005,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 25
     openWaterMinDepth: 4
@@ -1928,6 +2083,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2005,6 +2161,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2082,6 +2239,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2159,6 +2317,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2236,6 +2395,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2313,6 +2473,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2390,6 +2551,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2467,6 +2629,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2544,6 +2707,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2621,6 +2785,7 @@ MonoBehaviour:
     meadowMaxDepthBelowSurface: 20
     meadowMinHeightAboveFloor: 2
     meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
     openWaterMinHeightAboveFloor: 3
     openWaterMaxHeightAboveFloor: 20
     openWaterMinDepth: 5
@@ -2632,6 +2797,552 @@ MonoBehaviour:
     minimumSkittishness: 0.1
     maximumSkittishness: 0.15
     tripChance: 0.2
+    swimDetectionMultiplier: 0.75
+    sprintDetectionMultiplier: 1.5
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Flounder
+    prefab: {fileID: 1797672144957554281, guid: 01a8202da0cdd17419f6f7cf4f43148e, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 0
+    livesInOpenWater: 1
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 6
+    schoolFleeDistance: 1.5
+    schoolGatherDistance: 30
+    schoolLooseSpread: 5
+    schoolAvoidRadius: 2.5
+    schoolRetreatDistance: 12
+    schoolCohesionRadius: 3.5
+    minimumCount: 16
+    maximumCount: 24
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 0.7
+    maximumLength: 1.2
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 0.25
+    openWaterMaxHeightAboveFloor: 0.9
+    openWaterMinDepth: 0
+    openWaterMaxDepth: 1000
+    minimumCruiseSpeed: 0.15
+    maximumCruiseSpeed: 0.45
+    minimumFleeSpeed: 10
+    maximumFleeSpeed: 13
+    minimumSkittishness: 0.85
+    maximumSkittishness: 1
+    tripChance: 0
+    swimDetectionMultiplier: 0.7
+    sprintDetectionMultiplier: 1.4
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Sockeye Salmon
+    prefab: {fileID: 1036731623567464564, guid: 512b0a58926966749aa6fde06f4bc184, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 0
+    livesInOpenWater: 1
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 1
+    minimumSchoolCount: 4
+    maximumSchoolCount: 6
+    minimumSchoolSize: 10
+    maximumSchoolSize: 20
+    schoolSpread: 6
+    schoolFleeDistance: 1.5
+    schoolGatherDistance: 30
+    schoolLooseSpread: 5
+    schoolAvoidRadius: 2.5
+    schoolRetreatDistance: 12
+    schoolCohesionRadius: 3.5
+    minimumCount: 0
+    maximumCount: 0
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 0.8
+    maximumLength: 1.3
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 25
+    openWaterMinDepth: 5
+    openWaterMaxDepth: 35
+    minimumCruiseSpeed: 2.8
+    maximumCruiseSpeed: 3.6
+    minimumFleeSpeed: 8
+    maximumFleeSpeed: 10
+    minimumSkittishness: 1
+    maximumSkittishness: 1
+    tripChance: 0
+    swimDetectionMultiplier: 0.85
+    sprintDetectionMultiplier: 1.35
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Channel Catfish
+    prefab: {fileID: 5135301353057664822, guid: b9ff87e1007614340a6b13233e16b0d8, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 1
+    livesInOpenWater: 0
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 6
+    schoolFleeDistance: 1.5
+    schoolGatherDistance: 30
+    schoolLooseSpread: 5
+    schoolAvoidRadius: 2.5
+    schoolRetreatDistance: 12
+    schoolCohesionRadius: 3.5
+    minimumCount: 0
+    maximumCount: 0
+    forestFraction: 0
+    meadowFraction: 1
+    minimumGroupSize: 1
+    maximumGroupSize: 2
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 1
+    maximumPerMeadow: 3
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 0.7
+    maximumLength: 1.2
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 0
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 0.15
+    meadowMaxHeightAboveFloor: 0.7
+    meadowInsideGrass: 1
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 20
+    openWaterMinDepth: 5
+    openWaterMaxDepth: 40
+    minimumCruiseSpeed: 0.2
+    maximumCruiseSpeed: 0.6
+    minimumFleeSpeed: 2.5
+    maximumFleeSpeed: 3.5
+    minimumSkittishness: 0.5
+    maximumSkittishness: 0.9
+    tripChance: 0.05
+    swimDetectionMultiplier: 0.75
+    sprintDetectionMultiplier: 1.5
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Bluefin Tuna
+    prefab: {fileID: 716353307330785042, guid: f222c6509d6cbc2448ce252b152ba666, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 0
+    livesInOpenWater: 1
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 1
+    minimumSchoolCount: 5
+    maximumSchoolCount: 8
+    minimumSchoolSize: 1
+    maximumSchoolSize: 3
+    schoolSpread: 4
+    schoolFleeDistance: 3
+    schoolGatherDistance: 12
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 0
+    schoolRetreatDistance: 0
+    schoolCohesionRadius: 4
+    minimumCount: 0
+    maximumCount: 0
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 1.5
+    maximumLength: 2.4
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 60
+    openWaterMinDepth: 3
+    openWaterMaxDepth: 28
+    minimumCruiseSpeed: 5.5
+    maximumCruiseSpeed: 7.5
+    minimumFleeSpeed: 13
+    maximumFleeSpeed: 17
+    minimumSkittishness: 1
+    maximumSkittishness: 1
+    tripChance: 0
+    swimDetectionMultiplier: 0.8
+    sprintDetectionMultiplier: 1.3
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Swordfish
+    prefab: {fileID: 7274890149064692576, guid: 9ea097befbd2fcc468ee67015114ff42, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 0
+    livesInOpenWater: 1
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 1
+    minimumSchoolCount: 3
+    maximumSchoolCount: 4
+    minimumSchoolSize: 1
+    maximumSchoolSize: 2
+    schoolSpread: 6
+    schoolFleeDistance: 0
+    schoolGatherDistance: 0
+    schoolLooseSpread: 3
+    schoolAvoidRadius: 0
+    schoolRetreatDistance: 0
+    schoolCohesionRadius: 6
+    minimumCount: 0
+    maximumCount: 0
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 3
+    maximumLength: 4.6
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 4
+    openWaterMaxHeightAboveFloor: 40
+    openWaterMinDepth: 8
+    openWaterMaxDepth: 30
+    minimumCruiseSpeed: 3.4
+    maximumCruiseSpeed: 4.6
+    minimumFleeSpeed: 10
+    maximumFleeSpeed: 12
+    minimumSkittishness: 0
+    maximumSkittishness: 0
+    tripChance: 0
+    swimDetectionMultiplier: 0.75
+    sprintDetectionMultiplier: 1.5
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Hammerhead Shark
+    prefab: {fileID: 6315346577339933757, guid: 1c590a292b7fa1f4b804787355bb0252, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 1
+    livesInMeadows: 0
+    livesInOpenWater: 0
+    livesOnCoralReefs: 1
+    livesInDeepTrenches: 0
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 6
+    schoolFleeDistance: 1.5
+    schoolGatherDistance: 30
+    schoolLooseSpread: 5
+    schoolAvoidRadius: 2.5
+    schoolRetreatDistance: 12
+    schoolCohesionRadius: 3.5
+    minimumCount: 0
+    maximumCount: 0
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 1
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 0
+    maximumPerReef: 2
+    scalePerReefWithSize: 0
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 1.5
+    reefMaxHeightAboveFloor: 8
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 3
+    maximumLength: 4.2
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 3
+    forestMaxHeightAboveFloor: 12
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 3
+    openWaterMaxHeightAboveFloor: 20
+    openWaterMinDepth: 5
+    openWaterMaxDepth: 40
+    minimumCruiseSpeed: 1.8
+    maximumCruiseSpeed: 2.8
+    minimumFleeSpeed: 4
+    maximumFleeSpeed: 5
+    minimumSkittishness: 0
+    maximumSkittishness: 0
+    tripChance: 0.15
+    swimDetectionMultiplier: 0.75
+    sprintDetectionMultiplier: 1.5
+    detectionMigrated: 1
+    aggressive: 0
+    aggroDistance: 7
+    attackSpeed: 4.5
+    biteDamage: 10
+    biteCooldown: 2.5
+  - name: Great White Shark
+    prefab: {fileID: 7168202651310940153, guid: 93216eb24f015064eb8a568f4dedef48, type: 3}
+    togglesMigrated: 1
+    livesInKelpForests: 0
+    livesInMeadows: 0
+    livesInOpenWater: 1
+    livesOnCoralReefs: 0
+    livesInDeepTrenches: 0
+    schooling: 0
+    minimumSchoolCount: 3
+    maximumSchoolCount: 6
+    minimumSchoolSize: 12
+    maximumSchoolSize: 25
+    schoolSpread: 6
+    schoolFleeDistance: 1.5
+    schoolGatherDistance: 30
+    schoolLooseSpread: 5
+    schoolAvoidRadius: 2.5
+    schoolRetreatDistance: 12
+    schoolCohesionRadius: 3.5
+    minimumCount: 2
+    maximumCount: 3
+    forestFraction: 0
+    meadowFraction: 0
+    minimumGroupSize: 1
+    maximumGroupSize: 1
+    groupSpread: 3
+    minimumPerForest: 0
+    maximumPerForest: 0
+    minimumPerMeadow: 0
+    maximumPerMeadow: 0
+    reefFraction: 1
+    minimumPerReef: 3
+    maximumPerReef: 8
+    scalePerReefWithSize: 1
+    reefTerritoryMinRadius: 0
+    reefTerritoryMaxRadius: 0
+    reefMinHeightAboveFloor: 0.4
+    reefMaxHeightAboveFloor: 3
+    deepFraction: 1
+    deepMinFloorDepth: 100
+    minimumPerTrench: 1
+    maximumPerTrench: 3
+    deepStayWithinBottom: 30
+    deepMaxPitch: 8
+    deepMinHeightAboveFloor: 2
+    deepMaxHeightAboveFloor: 12
+    minimumLength: 5
+    maximumLength: 7
+    useGlobalSizeMultiplier: 0
+    forestMinHeightAboveFloor: 1.5
+    forestMaxHeightAboveFloor: 10
+    meadowMinHeightAboveGrass: 1
+    meadowUseSurfaceDepth: 1
+    meadowMinDepthBelowSurface: 6
+    meadowMaxDepthBelowSurface: 20
+    meadowMinHeightAboveFloor: 2
+    meadowMaxHeightAboveFloor: 6
+    meadowInsideGrass: 0
+    openWaterMinHeightAboveFloor: 4
+    openWaterMaxHeightAboveFloor: 45
+    openWaterMinDepth: 6
+    openWaterMaxDepth: 45
+    minimumCruiseSpeed: 2.2
+    maximumCruiseSpeed: 3.2
+    minimumFleeSpeed: 4
+    maximumFleeSpeed: 5
+    minimumSkittishness: 0
+    maximumSkittishness: 0
+    tripChance: 0
     swimDetectionMultiplier: 0.75
     sprintDetectionMultiplier: 1.5
     detectionMigrated: 1
@@ -2929,12 +3640,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DayNightCycle
   timeOfDay: 8
   dayLengthMinutes: 12
+  dayPercent: 46
+  nightPercent: 36
   paused: 0
   sunAzimuth: 330
   moonAzimuthOffset: 25
   sunIntensity: 1
   sunColor: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
   sunsetColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  twilightDepth: 14
+  horizonLightAmount: 0.25
+  twilightLightColor: {r: 0.85, g: 0.42, b: 0.45, a: 1}
+  twilightSky: {r: 0.3, g: 0.28, b: 0.45, a: 1}
+  twilightHorizon: {r: 0.5, g: 0.34, b: 0.3, a: 1}
+  twilightGround: {r: 0.12, g: 0.1, b: 0.12, a: 1}
   moonIntensity: 0.5
   moonColor: {r: 0.62, g: 0.72, b: 1, a: 1}
   moonShadowStrength: 0.6
@@ -2945,6 +3664,7 @@ MonoBehaviour:
   nightHorizon: {r: 0.07, g: 0.09, b: 0.15, a: 1}
   nightGround: {r: 0.04, g: 0.045, b: 0.06, a: 1}
   underwaterNightBrightness: 0.55
+  underwaterNightVisibility: 0.4
   nightSkyExposure: 0.08
   nightSkyTint: {r: 0.15, g: 0.22, b: 0.45, a: 1}
   reflectionUpdateInterval: 2
@@ -3000,12 +3720,12 @@ MonoBehaviour:
   rotation: 0
   windRotation: 0
   layers:
-  - offset: {x: -0.72785395, y: -0.86933225}
+  - offset: {x: -0.8431932, y: -0.108434975}
     scale: 0.7
     intensity: 0.6
     wind: {x: 10.426869, y: 21.616669}
     rotation: 0
-  - offset: {x: -0.81319493, y: -0.7242074}
+  - offset: {x: -0.12531793, y: -0.7737555}
     scale: 1
     intensity: 0.4
     wind: {x: 19.75271, y: 3.13535}
@@ -3905,12 +4625,12 @@ MonoBehaviour:
     rotation: 0
     windRotation: 0
     layers:
-    - offset: {x: -0.961154, y: -0.091321014}
+    - offset: {x: -0.961154, y: -0.36108783}
       scale: 1
       intensity: 0.1
       wind: {x: 17.975882, y: 8.767423}
       rotation: 64
-    - offset: {x: -0.40515426, y: -0.3385707}
+    - offset: {x: -0.40515426, y: -0.6241465}
       scale: 2
       intensity: 0.075
       wind: {x: 16.68931, y: 6.7429194}

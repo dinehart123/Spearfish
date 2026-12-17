@@ -1,0 +1,261 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1797672144957554281
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2453577859360642140}
+  - component: {fileID: 3702106388725750358}
+  - component: {fileID: 1737089337449807975}
+  - component: {fileID: 3618201769832964652}
+  - component: {fileID: 3693350487300704004}
+  m_Layer: 0
+  m_Name: Flounder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2453577859360642140
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1797672144957554281}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2706709354471605061}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &3702106388725750358
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1797672144957554281}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 0.2, z: 0.72}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &1737089337449807975
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1797672144957554281}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &3618201769832964652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1797672144957554281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3be5612802bf3c4e989a9ef41581fab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Fish
+  speciesName: Flounder
+  maxHealth: 50
+  survivesGrab: 1
+  struggleAngle: 35
+  struggleSpeed: 22
+  deadSinkSpeed: 0.35
+  deadStopHeight: {x: 1, y: 2}
+  deadRollDegrees: 180
+  swimHeadSign: 1
+  swimWaveLength: 1.1
+  swimStyle: 3
+  downstrokeBoost: 0.15
+  body: {fileID: 2706709354471605061}
+--- !u!114 &3693350487300704004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1797672144957554281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 717faabf57f4d004891463a00532fbfe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishSwimmer
+  terrain: {fileID: 0}
+  waterSurfaceY: 0
+  worldEdgeMargin: 30
+  anchorPoints: []
+  anchorRadius: 2.5
+  hasHome: 0
+  homeCenter: {x: 0, y: 0}
+  homeRadius: 20
+  homeMinHeightAboveFloor: 1
+  homeMaxHeightAboveFloor: 12
+  homeUseSurfaceDepth: 0
+  homeMinDepthBelowSurface: 6
+  homeMaxDepthBelowSurface: 20
+  tripChance: 0.5
+  minimumTripDistance: 25
+  maximumTripDistance: 80
+  minimumTripWaypoints: 2
+  maximumTripWaypoints: 4
+  minimumTimeBetweenTrips: 25
+  maximumTimeBetweenTrips: 70
+  minimumRoamStep: 2
+  maximumRoamStep: 7
+  roamMinHeightAboveFloor: 3
+  roamMaxHeightAboveFloor: 20
+  requireMinFloorDepth: 0
+  minimumDepthBelowSurface: 2
+  maximumDepthBelowSurface: 45
+  minimumHeightAboveFloor: 0.12
+  minimumCruiseSpeed: 0.5
+  maximumCruiseSpeed: 1.1
+  minimumFleeSpeed: 2.5
+  maximumFleeSpeed: 3.5
+  acceleration: 14
+  minimumTurnSpeed: 150
+  maximumTurnSpeed: 260
+  maximumPitch: 12
+  fleeDistance: 6
+  swimDetectionMultiplier: 0.7
+  sprintDetectionMultiplier: 1.4
+  minimumSkittishness: 0.85
+  maximumSkittishness: 1
+  minimumFleeTime: 0.7
+  maximumFleeTime: 1.4
+  aggressive: 0
+  aggroDistance: 7
+  attackSpeed: 4.5
+  biteRange: 0.8
+  biteDamage: 10
+  biteCooldown: 2.5
+  attackTimeout: 8
+  giveUpDistance: 25
+  attackTargetOverride: {fileID: 0}
+  floorClearance: 0.12
+  externalControl: 0
+  speedOverride: 0
+  turnMultiplier: 1
+  tailSwingAngle: 18
+  wiggleFrequency: 0.5
+  wigglePerSpeed: 0.9
+  maximumWiggleFrequency: 6.5
+  sprintAnimationSpeed: 0.9
+  swimAmplitudeSlow: 0.03
+  swimAmplitudeFast: 0.16
+  farDistance: 90
+  farUpdateInterval: 0.25
+  school: {fileID: 0}
+  ballOffset: {x: 0, y: 0, z: 0}
+  ballAxis: {x: 0, y: 1, z: 0}
+  ballOmega: 0
+  darting: 0
+  ballAngle: 0
+  ballOmegaEff: 0
+--- !u!1001 &2457435616455730350
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2453577859360642140}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4767277900581993006, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8484030a9cfd0b44c8a50f009bf49012, type: 2}
+    - target: {fileID: 919132149155446097, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+      propertyPath: m_Name
+      value: Body
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+--- !u!4 &2706709354471605061 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c85d7dac7e64a6aaaaaa8019691ee5e, type: 3}
+  m_PrefabInstance: {fileID: 2457435616455730350}
+  m_PrefabAsset: {fileID: 0}

@@ -17,6 +17,10 @@ public class SpeargunSpear : MonoBehaviour
     public Fish Fish { get; private set; }
     /// <summary>Set by the player each frame: true while the reel key is held.</summary>
     public bool Reeling { get; set; }
+    /// <summary>Skills make the line stronger (1 = normal).</summary>
+    public float lineStrength = 1f;
+    /// <summary>A hooked fish runs this fast (1 = full speed) while you are not reeling, so the line pays out slower.</summary>
+    public float payoutSpeed = 0.6f;
     /// <summary>0..1 (1 = about to snap).</summary>
     public float Tension01 { get; private set; }
     public float LineOut => line;
@@ -145,7 +149,7 @@ public class SpeargunSpear : MonoBehaviour
         // The fish swims away from you, wandering.
         Vector3 away = transform.position - a;
         Vector3 dir = (away.normalized * 0.8f + wander * 0.6f).normalized;
-        Vector3 p = transform.position + dir * FishSpeed * pull * Mathf.Lerp(0.7f, 1.2f, strength / 4f) * dt;
+        Vector3 p = transform.position + dir * FishSpeed * (Reeling ? 1f : Mathf.Clamp(payoutSpeed, 0.1f, 1f)) * pull * Mathf.Lerp(0.7f, 1.2f, strength / 4f) * dt;
 
         // Keep it off the sea floor.
         var t = FishSwimmer.TerrainRef;
@@ -169,7 +173,7 @@ public class SpeargunSpear : MonoBehaviour
         transform.position = p;
         transform.rotation = Quaternion.LookRotation((p - a).sqrMagnitude > 1e-6f ? (p - a).normalized : transform.forward);
 
-        Tension01 = Mathf.MoveTowards(Tension01, Mathf.Clamp01(force / BreakForce), dt * 3f);
+        Tension01 = Mathf.MoveTowards(Tension01, Mathf.Clamp01(force / (BreakForce * Mathf.Max(0.1f, lineStrength))), dt * 3f);
         if (Tension01 >= 0.999f) overload += dt; else overload = Mathf.Max(0f, overload - dt);
         if (overload > SnapTime) { Snap(); return; }
 

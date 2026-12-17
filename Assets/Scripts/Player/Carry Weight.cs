@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Your catch weighs you down. The FishBag's carried weight is compared with its Carry Capacity:
+/// Your catch and your gear weigh you down. The weight you carry (FishBag fish + PlayerGear gear) is compared with your carry capacity
+/// (PlayerStats: the FishBag's Carry Capacity plus belts and upgrades):
 ///   - you swim slower,
 ///   - swimming up gets harder,
 ///   - you slowly sink when you aren't swimming up.
@@ -35,6 +36,7 @@ public class CarryWeight : MonoBehaviour
 
     FishBag bag;
     PlayerMovement movement;
+    PlayerStats stats;
 
     void Awake()
     {
@@ -45,7 +47,11 @@ public class CarryWeight : MonoBehaviour
     void Update()
     {
         if (bag == null || movement == null) return;
-        Load = bag.carryCapacity > 0.01f ? bag.CarriedKg / bag.carryCapacity : 0f;
+        // Fish and gear together, against what you can carry (belts and the skill tree raise it).
+        if (stats == null) stats = GetComponent<PlayerStats>();
+        float carried = stats != null ? stats.TotalKg : bag.CarriedKg;
+        float capacity = stats != null ? stats.CarryCapacity : bag.carryCapacity;
+        Load = capacity > 0.01f ? carried / capacity : 0f;
 
         float upTo = Mathf.Clamp01(Load);          // 0..1 while under capacity
         float over = Mathf.Clamp01(Load - 1f);     // 0..1 from full to double capacity

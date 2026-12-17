@@ -49,6 +49,19 @@ public class PlayerMovement : MonoBehaviour
     [System.NonSerialized] public float loadAscentMultiplier = 1f;
     [System.NonSerialized] public float loadSinkSpeed = 0f;
 
+    // Set every frame by PlayerStats (gear, skills): 1 = normal.
+    [System.NonSerialized] public float statSwimMultiplier = 1f;
+    [System.NonSerialized] public float statSprintMultiplier = 1f;
+    /// <summary>Set by TowControl: no sprinting while you tow a big fish.</summary>
+    [System.NonSerialized] public bool sprintBlocked;
+    [System.NonSerialized] public float statDescendMultiplier = 1f;
+
+    /// <summary>Asking to swim somewhere this frame (used for oxygen use).</summary>
+    public bool IsMoving { get; private set; }
+    /// <summary>Sprint swimming this frame (used for oxygen use).</summary>
+    public bool IsSprinting { get; private set; }
+    private bool sprintHeld;
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -76,6 +89,8 @@ public class PlayerMovement : MonoBehaviour
         }
 
         UpdateSwimmingState();
+        IsMoving = false;
+        IsSprinting = false;
 
         // Alt just pressed: remember how you were moving so it can carry on while you look around.
         bool free = FreeLooking;
@@ -138,7 +153,8 @@ public class PlayerMovement : MonoBehaviour
                 Keyboard.current.wKey.isPressed ? 1f :
                 Keyboard.current.sKey.isPressed ? -1f : 0f;
 
-            bool sprinting = Keyboard.current.leftShiftKey.isPressed;
+            bool sprinting = Keyboard.current.leftShiftKey.isPressed && !sprintBlocked;
+            sprintHeld = sprinting;
 
             // W and S (sprinting or not) swim wherever you look, including up and down.
             // A and D strafe sideways along the ground plane.
@@ -152,8 +168,8 @@ public class PlayerMovement : MonoBehaviour
             );
 
             float speed = sprinting
-                ? sprintSpeed
-                : swimSpeed;
+                ? sprintSpeed * statSprintMultiplier
+                : swimSpeed * statSwimMultiplier;
 
             desiredVelocity =
                 direction * speed;
@@ -166,12 +182,19 @@ public class PlayerMovement : MonoBehaviour
                 Keyboard.current.leftCtrlKey.isPressed;
 
             if (movingUp)
-                desiredVelocity.y = Mathf.Max(desiredVelocity.y, verticalSpeed);
+                desiredVelocity.y = Mathf.Max(desiredVelocity.y, verticalSpeed * statSwimMultiplier);
             else if (movingDown)
                 desiredVelocity.y = Mathf.Min(desiredVelocity.y, -verticalSpeed);
 
             lastSwimVelocity = desiredVelocity;
         }
+
+        // Going down is faster with diving weights (stats), however you swim down.
+        if (desiredVelocity.y < 0f) desiredVelocity.y *= statDescendMultiplier;
+
+        // Asking to swim somewhere (not just being pushed back down at the surface): this is what costs oxygen.
+        IsMoving = desiredVelocity.sqrMagnitude > 0.04f;
+        IsSprinting = IsMoving && sprintHeld;
 
         // Carrying fish: slower overall, much slower going up, and a slow sink unless you swim up.
         desiredVelocity.x *= loadSpeedMultiplier;

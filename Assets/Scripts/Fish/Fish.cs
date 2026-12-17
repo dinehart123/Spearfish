@@ -27,6 +27,9 @@ public class Fish : MonoBehaviour
 
     [Header("Dead fish")]
     public float deadSinkSpeed = 0.35f;
+    [Tooltip("A dead fish stops sinking this far (m) above the sea floor: a random height between these two, so it never falls into the ground")]
+    public Vector2 deadStopHeight = new Vector2(1f, 2f);
+    float deadHover = -1f;
     public float deadRollDegrees = 180f;
 
     [Header("Swim shader")]
@@ -34,8 +37,8 @@ public class Fish : MonoBehaviour
     public float swimHeadSign = 1f;
     [Tooltip("Length of one body wave, in body lengths. Smaller = more S-curves along the body.")]
     public float swimWaveLength = 0.9f;
-    public enum SwimStyle { Classic, Curled }
-    [Tooltip("Manta wings only. Classic = the flat flap. Curled = wingtips droop and curl inward as they flap.")]
+    public enum SwimStyle { Classic, Curled, Stiff, Flat }
+    [Tooltip("Manta wings: Classic = the flat flap, Curled = wingtips droop and curl inward as they flap. Fish Swim Ext shader: Stiff = tuna, sharks and swordfish (the tail does the work), Flat = flounder (the wave goes up and down).")]
     public SwimStyle swimStyle = SwimStyle.Classic;
     [Tooltip("Manta wings only. How much further the wings travel down than up. 0 = even, 0.5 = 50% further down.")]
     [Range(0f, 1.5f)] public float downstrokeBoost = 0.15f;
@@ -46,6 +49,8 @@ public class Fish : MonoBehaviour
     public float Health { get; private set; }
     public bool IsDead { get; private set; }
     public bool IsAlive => !IsDead;
+    /// <summary>All the damage this fish took (also what went beyond its health). Used to work out how much its value dropped.</summary>
+    public float DamageTaken { get; private set; }
     public bool IsGrabbed => Holder != null;
     public Transform Holder { get; private set; }
     public FishSwimmer Swimmer { get; private set; }
@@ -55,6 +60,8 @@ public class Fish : MonoBehaviour
     public event Action<Fish> Killed;
     public event Action<Fish> Grabbed;
     public event Action<Fish> Released;
+    /// <summary>Fires for every hit on any fish (fish, damage, where). Predators listen to this to find out what the player is attacking.</summary>
+    public static event Action<Fish, float, Vector3> AnyHit;
 
     Renderer[] renderers;
     MaterialPropertyBlock block;
@@ -97,7 +104,9 @@ public class Fish : MonoBehaviour
     {
         if (IsDead) return false;
         Health -= damage;
+        DamageTaken += Mathf.Max(0f, damage);
         Damaged?.Invoke(this, damage);
+        AnyHit?.Invoke(this, damage, point);
         if (Swimmer != null && !IsGrabbed) Swimmer.Startle(point);
         if (Health <= 0f) { Kill(); return true; }
         return false;
@@ -166,7 +175,8 @@ public class Fish : MonoBehaviour
             body.localRotation = bodyBaseRot * Quaternion.Euler(0f, 0f, roll);
             var t = FishSwimmer.TerrainRef;
             Vector3 p = transform.position;
-            float floor = t != null ? t.SampleHeight(p) + t.transform.position.y + 0.1f : float.NegativeInfinity;
+            if (deadHover < 0f) deadHover = UnityEngine.Random.Range(Mathf.Min(deadStopHeight.x, deadStopHeight.y), Mathf.Max(deadStopHeight.x, deadStopHeight.y));
+            float floor = t != null ? t.SampleHeight(p) + t.transform.position.y + deadHover : float.NegativeInfinity;
             if (p.y > floor)
             {
                 p.y = Mathf.Max(floor, p.y - deadSinkSpeed * Time.deltaTime);

@@ -151,6 +151,14 @@ public class UnderwaterEffectRealistic : MonoBehaviour
             waterVisibility = dayNight.UnderwaterVisibility;
         }
         else { waterLight = 1f; waterVisibility = 1f; }
+
+        // Goggles and masks (and the skill tree) let you see farther; a head lamp wins back part of what the night takes away.
+        var stats = PlayerStats.Instance;
+        if (stats != null)
+        {
+            waterVisibility += (1f - waterVisibility) * Mathf.Clamp01(stats.NightLampRestore);
+            waterVisibility *= stats.VisibilityMultiplier;
+        }
         horizon *= waterLight;
         horizon.a = 1f;
 

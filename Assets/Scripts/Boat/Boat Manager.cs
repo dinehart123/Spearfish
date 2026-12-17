@@ -48,13 +48,18 @@ public class BoatManager : MonoBehaviour
         [Tooltip("Extra turn (degrees) of the player when placed on this boat, after facing the front. Negative = left, positive = right.")]
         public float spawnTurn = 0f;
         [HideInInspector] public int spawnVersion;
+        [HideInInspector] public int statsVersion;
 
         [Header("Shop")]
         public int price = 0;
 
         [Header("Stats")]
-        [Tooltip("How many fish the boat can hold.")]
+        [Tooltip("Old: a fish count. Not used any more, see Storage Kg.")]
         public int fishCapacity = 10;
+        [Tooltip("How much weight (kg) of fish and gear the boat can store.")]
+        public float storageKg = 50f;
+        [Tooltip("How many big fish (manta rays, sunfish, sharks, swordfish, big tuna) the boat can haul aboard with [T].")]
+        public int bigFishSlots = 0;
         [Tooltip("How many pieces of equipment can be stored on board.")]
         public int equipmentSlots = 2;
         [Tooltip("How far from the boat's spot the player can go (m). Not used yet.")]
@@ -113,8 +118,11 @@ public class BoatManager : MonoBehaviour
     [SerializeField, HideInInspector] int shownTier = -1;
     public int CurrentIndex { get; private set; } = -1;
     public BoatTier Current => CurrentIndex >= 0 && CurrentIndex < tiers.Count ? tiers[CurrentIndex] : null;
-    public BoatTier Next => CurrentIndex + 1 < tiers.Count ? tiers[CurrentIndex + 1] : null;
-    public bool IsMaxed => CurrentIndex >= tiers.Count - 1;
+    /// <summary>The best boat you have bought so far (you can switch back to any boat up to this one).</summary>
+    public int HighestOwned { get; private set; }
+    /// <summary>The next boat to buy.</summary>
+    public BoatTier Next => HighestOwned + 1 < tiers.Count ? tiers[HighestOwned + 1] : null;
+    public bool IsMaxed => HighestOwned >= tiers.Count - 1;
     public Transform Model { get; private set; }
 
     /// <summary>Raised after the boat model changes: (new tier index, tier).</summary>
@@ -126,6 +134,34 @@ public class BoatManager : MonoBehaviour
     // Boats whose cabin roof blocked the automatic spawn get a hand-set spot at the back deck (once; editable after).
     void MigrateSpawns()
     {
+        // Version 1 of the stats: storage in kg (the Fishing Boat holds the most), the Scout / Fishing boat speeds and every boat's range.
+        foreach (var t in tiers)
+        {
+            if (t == null || t.statsVersion >= 1 || t.prefab == null) continue;
+            switch (t.prefab.name)
+            {
+                case "Wood_BoatV1": t.storageKg = 20f; t.travelRange = 150f; break;
+                case "Wood_BoatV2": t.storageKg = 40f; t.travelRange = 250f; break;
+                case "Scout_Boat": t.storageKg = 150f; t.travelRange = 500f; t.boatSpeed = 6f; break;
+                case "Speed_Boat": t.storageKg = 200f; t.travelRange = 700f; break;
+                case "Fisher_Boat": t.storageKg = 400f; t.travelRange = 1200f; t.boatSpeed = 5f; break;
+                default: continue;
+            }
+            t.statsVersion = 1;
+        }
+        // Version 2: room for big fish (towed in with [T]).
+        foreach (var t in tiers)
+        {
+            if (t == null || t.prefab == null || t.statsVersion >= 2) continue;
+            switch (t.prefab.name)
+            {
+                case "Speed_Boat": t.bigFishSlots = 1; break;
+                case "Scout_Boat": t.bigFishSlots = 2; break;
+                case "Fisher_Boat": t.bigFishSlots = 5; break;
+                default: t.bigFishSlots = 0; break;
+            }
+            t.statsVersion = 2;
+        }
         foreach (var t in tiers)
         {
             if (t == null || t.spawnVersion >= 3) continue;
@@ -149,7 +185,7 @@ public class BoatManager : MonoBehaviour
         // keep it and only make sure the size is right (no destroying and re-creating models and colliders at startup).
         var existing = transform.Find(ModelName);
         bool reuse = existing != null && tiers.Count > 0 && shownTier == t && tiers[t] != null && tiers[t].naturalLength > 0f;
-        if (reuse) { Model = existing; CurrentIndex = t; ApplyScale(tiers[t]); }
+        if (reuse) { Model = existing; CurrentIndex = t; HighestOwned = Mathf.Max(HighestOwned, t); ApplyScale(tiers[t]); }
         else SetTier(t);
         if (logTiming) Debug.Log("BoatManager: boat ready in " + timer.Elapsed.TotalMilliseconds.ToString("F1") + " ms (" + (reuse ? "reused the saved model" : "built the model") + ").", this);
     }
@@ -174,7 +210,15 @@ public class BoatManager : MonoBehaviour
     public bool Upgrade()
     {
         if (IsMaxed) return false;
-        SetTier(CurrentIndex + 1);
+        SetTier(HighestOwned + 1);
+        return true;
+    }
+
+    /// <summary>Switches to a boat you already own (any tier up to the best you bought).</summary>
+    public bool Equip(int index)
+    {
+        if (index < 0 || index > HighestOwned || index >= tiers.Count || index == CurrentIndex) return false;
+        SetTier(index);
         return true;
     }
 
@@ -228,6 +272,7 @@ public class BoatManager : MonoBehaviour
         }
 
         CurrentIndex = index;
+        HighestOwned = Mathf.Max(HighestOwned, index);
         shownTier = index;
         if (Application.isPlaying && placePlayerOnDeck && PlayerIsOnBoat()) PlacePlayerOnDeck();
         if (saveProgress && Application.isPlaying) PlayerPrefs.SetInt(SaveKey, index);
@@ -305,6 +350,9 @@ public class BoatManager : MonoBehaviour
         return any ? b.size : Vector3.one;
     }
 
+    /// <summary>True while the player is aboard (or right beside) the boat.</summary>
+    public bool PlayerAboard => PlayerIsOnBoat();
+
     bool PlayerIsOnBoat()
     {
         var pm = FindAnyObjectByType<PlayerMovement>();
@@ -315,7 +363,7 @@ public class BoatManager : MonoBehaviour
     }
 
     /// <summary>Moves the player onto the deck at a spot with room to stand (open deck nearest the boat's middle).</summary>
-    public bool PlacePlayerOnDeck()
+    public bool PlacePlayerOnDeck(float lift = 0f)
     {
         var pm = FindAnyObjectByType<PlayerMovement>();
         if (pm == null || Model == null) return false;
@@ -328,7 +376,7 @@ public class BoatManager : MonoBehaviour
         bool ok = Current != null && Current.manualSpawn ? TryGetManualPoint(Current, out feet) : TryGetDeckPoint(height, radius, out feet);
         if (!ok) { Debug.LogWarning("BoatManager: no free spot on deck for the player.", this); return false; }
         if (cc != null) cc.enabled = false;
-        pm.transform.position = feet + Vector3.up * (feetToPivot + 0.05f);
+        pm.transform.position = feet + Vector3.up * (feetToPivot + 0.05f + lift);
         if (cc != null) cc.enabled = true;
         // Face the bow (the back deck is on the +X side, so the front is -X), plus the tier's own turn.
         if (Current != null && Current.manualSpawn)
