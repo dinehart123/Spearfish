@@ -545,6 +545,7 @@ public class Marketplace : MonoBehaviour
         int n = AllCount;
         int money = Mathf.RoundToInt((bag.SellAll() + (cooler != null ? cooler.SellAll() : 0)) * SellMult * (1f + ex.bonus));
         if (wallet != null) wallet.Add(money);
+        PlaySellSound();
         fuel.StartNewDay();
         Say("Shipped " + n + " fish fast for $" + money + ". A new day begins.");
         RefreshAll();
@@ -568,9 +569,24 @@ public class Marketplace : MonoBehaviour
         int n = AllCount;
         int money = Mathf.RoundToInt((bag.SellAll() + (cooler != null ? cooler.SellAll() : 0)) * SellMult);
         if (wallet != null) wallet.Add(money);
+        PlaySellSound();
         if (fuel != null && fuel.normalSellEndsDay) fuel.StartNewDay();
         Say("Sold " + n + " fish for $" + money + ".");
         RefreshAll();
+    }
+
+    // ---------- sounds ----------
+
+    AudioSource sfx;
+    AudioClip sellSound;
+
+    /// <summary>Coins, once fish have really been sold (Sell all / Expedited). The clip is Assets/Audio/Resources/SellCoins.</summary>
+    void PlaySellSound()
+    {
+        if (sellSound == null) sellSound = Resources.Load<AudioClip>("SellCoins");
+        if (sellSound == null) return;
+        if (sfx == null) { sfx = gameObject.AddComponent<AudioSource>(); sfx.playOnAwake = false; }
+        sfx.PlayOneShot(sellSound, 0.8f);
     }
 
     // ---------- the Equipment tab ----------

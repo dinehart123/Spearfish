@@ -110,6 +110,16 @@ public class WeaponAttacks : MonoBehaviour
     [Tooltip("Seconds a fish stays on the spear before it goes in the bag.")]
     public float stringerDelay = 1f;
 
+    [Header("Sounds")]
+    [Tooltip("Plays when the speargun shoots (line spear or harpoon dart).")]
+    public AudioClip gunFireSound;
+    [Range(0f, 1f)] public float gunFireVolume = 0.8f;
+    [Tooltip("Plays on every knife and spear attack (slice, stab, poke, jab, throw).")]
+    public AudioClip slashSound;
+    [Range(0f, 1f)] public float slashVolume = 0.8f;
+    [Tooltip("Plays the weapon sounds. One is added to the player if left empty.")]
+    public AudioSource sfxSource;
+
     public bool IsAttacking => current != null;
     public bool GunLoaded => gunLoaded;
 
@@ -317,6 +327,8 @@ public class WeaponAttacks : MonoBehaviour
         Darts = startDarts;
         look = GetComponent<PlayerLook>(); if (look == null) look = GetComponentInParent<PlayerLook>();
         controller = GetComponent<CharacterController>();
+        if (sfxSource == null) sfxSource = GetComponent<AudioSource>();
+        if (sfxSource == null) { sfxSource = gameObject.AddComponent<AudioSource>(); sfxSource.playOnAwake = false; }
     }
 
     void Start()
@@ -637,6 +649,7 @@ public class WeaponAttacks : MonoBehaviour
         hitThisAttack.Clear();
         if (Stats != null) Stats.SpendForAction(a.name);   // attacking, throwing and reloading cost oxygen
         AttackStarted?.Invoke(a.name);
+        if ((Weapon == "Knife" || Weapon == "Spear") && sfxSource != null && slashSound != null) sfxSource.PlayOneShot(slashSound, slashVolume);
     }
 
     void Cancel()
@@ -1019,6 +1032,7 @@ public class WeaponAttacks : MonoBehaviour
             flying.lineStrength = Stats != null && Stats.Skills != null ? Stats.Skills.LineStrengthMult : 1f;
             haveLineSpear = false;   // it's out on the line
         }
+        if (sfxSource != null && gunFireSound != null) sfxSource.PlayOneShot(gunFireSound, gunFireVolume);
         gunLoaded = false;
     }
 
